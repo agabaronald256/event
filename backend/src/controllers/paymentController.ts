@@ -7,6 +7,9 @@ import { sendEmail } from '../utils/sendEmail';
 import { getPaymentAdapter } from '../payments';
 import { PaymentInitParams } from '../payments/types';
 import { MonitoringService } from '../services/MonitoringService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('paymentController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -124,7 +127,7 @@ export const initiatePayment = async (req: AuthRequest, res: Response) => {
       reference: result.reference
     });
   } catch (error: any) {
-    console.error('Payment initiation error:', error);
+    log.error('Payment initiation error', { error });
     
     const monitoringService = new MonitoringService();
     await monitoringService.trackPaymentFailure(
@@ -163,7 +166,7 @@ export const refundOrder = async (req: AuthRequest, res: Response) => {
       refundAmount: result.refundAmount
     });
   } catch (error: any) {
-    console.error('Refund order error:', error);
+    log.error('Refund order error', { error });
     res.status(error.message.includes('Unauthorized') ? 403 : 
                error.message.includes('not found') ? 404 : 400)
        .json({ message: error.message || 'Refund failed' });
@@ -268,7 +271,7 @@ export const verifyPayment = async (req: AuthRequest, res: Response) => {
           html: emailHtml
         });
       } catch (emailError) {
-        console.error('Email sending failed:', emailError);
+        log.error('Email sending failed', { error: emailError });
       }
 
       const io = req.app.get('io');
@@ -287,7 +290,7 @@ export const verifyPayment = async (req: AuthRequest, res: Response) => {
       });
     }
   } catch (error) {
-    console.error('Payment verification error:', error);
+    log.error('Payment verification error', { error });
     res.status(500).json({ message: 'Payment verification failed' });
   }
 };
@@ -304,7 +307,7 @@ export const getPaymentHistory = async (req: AuthRequest, res: Response) => {
       tickets
     });
   } catch (error) {
-    console.error('Get payment history error:', error);
+    log.error('Get payment history error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -341,7 +344,7 @@ export const getOrderDetails = async (req: AuthRequest, res: Response) => {
       event: details.event
     });
   } catch (error: any) {
-    console.error('Get order details error:', error);
+    log.error('Get order details error', { error });
     res.status(error.message.includes('not found') ? 404 : 500).json({ 
       success: false, 
       message: error.message || 'Failed to get order details' 
@@ -375,7 +378,7 @@ export const getPaymentLogs = async (req: AuthRequest, res: Response) => {
       logs
     });
   } catch (error: any) {
-    console.error('Get payment logs error:', error);
+    log.error('Get payment logs error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get payment logs' 
@@ -400,7 +403,7 @@ export const flutterwaveWebhook = async (req: Request, res: Response) => {
       orderId: result.orderId 
     });
   } catch (err) {
-    console.error('Flutterwave webhook error:', err);
+    log.error('Flutterwave webhook error', { error: err });
     res.status(500).json({ success: false, message: 'Webhook processing failed' });
   }
 };

@@ -4,6 +4,9 @@ import { Event, Subscription, Payout } from '../models';
 import EscrowService from './EscrowService';
 import SubscriptionService from './SubscriptionService';
 import { CommissionReportingService } from './CommissionReportingService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('CronJobService.ts');
 
 export class CronJobService {
   private escrowService: EscrowService;
@@ -19,7 +22,7 @@ export class CronJobService {
   }
 
   public startAll(): void {
-    console.log('Starting all cron jobs...');
+    log.info('Starting all cron jobs...');
 
     this.startEscrowReleaseJob();
     this.startPayoutProcessingJob();
@@ -27,24 +30,24 @@ export class CronJobService {
     this.startSubscriptionExpiryJob();
     this.startCommissionReportJob();
 
-    console.log('All cron jobs started successfully');
+    log.info('All cron jobs started successfully');
   }
 
   public stopAll(): void {
-    console.log('Stopping all cron jobs...');
+    log.info('Stopping all cron jobs...');
 
     this.jobs.forEach((job, name) => {
       job.stop();
-      console.log(`Stopped job: ${name}`);
+      log.info(`Stopped job: ${name}`);
     });
 
     this.jobs.clear();
-    console.log('All cron jobs stopped');
+    log.info('All cron jobs stopped');
   }
 
   private startEscrowReleaseJob(): void {
     const job = cron.schedule('0 */6 * * *', async () => {
-      console.log('[CRON] Running escrow release job...');
+      log.info('[CRON] Running escrow release job...');
 
       try {
         const now = new Date();
@@ -56,30 +59,30 @@ export class CronJobService {
           status: { $ne: 'cancelled' }
         });
 
-        console.log(`[CRON] Found ${eventsToRelease.length} events ready for escrow release`);
+        log.info(`[CRON] Found ${eventsToRelease.length} events ready for escrow release`);
 
         for (const event of eventsToRelease) {
           try {
             await this.escrowService.releaseEscrowForEvent(event.id);
-            console.log(`[CRON] Released escrow for event: ${event.id}`);
+            log.info(`[CRON] Released escrow for event: ${event.id}`);
           } catch (error: any) {
-            console.error(`[CRON] Failed to release escrow for event ${event.id}:`, error.message);
+            log.error(`[CRON] Failed to release escrow for event ${event.id}`, { error: error.message });
           }
         }
 
-        console.log('[CRON] Escrow release job completed');
+        log.info('[CRON] Escrow release job completed');
       } catch (error: any) {
-        console.error('[CRON] Escrow release job failed:', error.message);
+        log.error('[CRON] Escrow release job failed', { error: error.message });
       }
     });
 
     this.jobs.set('escrowRelease', job);
-    console.log('Escrow release job scheduled (every 6 hours)');
+    log.info('Escrow release job scheduled (every 6 hours)');
   }
 
   private startPayoutProcessingJob(): void {
     const job = cron.schedule('0 */6 * * *', async () => {
-      console.log('[CRON] Running payout processing job...');
+      log.info('[CRON] Running payout processing job...');
 
       try {
         const pendingPayouts = await db.find<Payout>('payouts', {
@@ -87,30 +90,30 @@ export class CronJobService {
           attempts: { $lt: 3 }
         });
 
-        console.log(`[CRON] Found ${pendingPayouts.length} pending payouts to process`);
+        log.info(`[CRON] Found ${pendingPayouts.length} pending payouts to process`);
 
         for (const payout of pendingPayouts) {
           try {
             await (this.escrowService as any).processPayoutAsync(payout.id);
-            console.log(`[CRON] Processed payout: ${payout.id}`);
+            log.info(`[CRON] Processed payout: ${payout.id}`);
           } catch (error: any) {
-            console.error(`[CRON] Failed to process payout ${payout.id}:`, error.message);
+            log.error(`[CRON] Failed to process payout ${payout.id}`, { error: error.message });
           }
         }
 
-        console.log('[CRON] Payout processing job completed');
+        log.info('[CRON] Payout processing job completed');
       } catch (error: any) {
-        console.error('[CRON] Payout processing job failed:', error.message);
+        log.error('[CRON] Payout processing job failed', { error: error.message });
       }
     });
 
     this.jobs.set('payoutProcessing', job);
-    console.log('Payout processing job scheduled (every 6 hours)');
+    log.info('Payout processing job scheduled (every 6 hours)');
   }
 
   private startSubscriptionReminderJob(): void {
     const job = cron.schedule('0 9 * * *', async () => {
-      console.log('[CRON] Running subscription reminder job...');
+      log.info('[CRON] Running subscription reminder job...');
 
       try {
         const now = new Date();
@@ -122,30 +125,30 @@ export class CronJobService {
           current_period_end: { $gte: sevenDaysFromNow, $lt: eightDaysFromNow }
         });
 
-        console.log(`[CRON] Found ${expiringSubscriptions.length} subscriptions expiring in 7 days`);
+        log.info(`[CRON] Found ${expiringSubscriptions.length} subscriptions expiring in 7 days`);
 
         for (const subscription of expiringSubscriptions) {
           try {
             await this.subscriptionService.sendPaymentReminder(subscription.id);
-            console.log(`[CRON] Sent payment reminder for subscription: ${subscription.id}`);
+            log.info(`[CRON] Sent payment reminder for subscription: ${subscription.id}`);
           } catch (error: any) {
-            console.error(`[CRON] Failed to send reminder for subscription ${subscription.id}:`, error.message);
+            log.error(`[CRON] Failed to send reminder for subscription ${subscription.id}`, { error: error.message });
           }
         }
 
-        console.log('[CRON] Subscription reminder job completed');
+        log.info('[CRON] Subscription reminder job completed');
       } catch (error: any) {
-        console.error('[CRON] Subscription reminder job failed:', error.message);
+        log.error('[CRON] Subscription reminder job failed', { error: error.message });
       }
     });
 
     this.jobs.set('subscriptionReminder', job);
-    console.log('Subscription reminder job scheduled (daily at 9:00 AM)');
+    log.info('Subscription reminder job scheduled (daily at 9:00 AM)');
   }
 
   private startSubscriptionExpiryJob(): void {
     const job = cron.schedule('0 1 * * *', async () => {
-      console.log('[CRON] Running subscription expiry job...');
+      log.info('[CRON] Running subscription expiry job...');
 
       try {
         const now = new Date();
@@ -155,30 +158,30 @@ export class CronJobService {
           current_period_end: { $lt: now }
         });
 
-        console.log(`[CRON] Found ${expiredSubscriptions.length} expired subscriptions`);
+        log.info(`[CRON] Found ${expiredSubscriptions.length} expired subscriptions`);
 
         for (const subscription of expiredSubscriptions) {
           try {
             await this.subscriptionService.handleSubscriptionExpiry(subscription.id);
-            console.log(`[CRON] Handled expiry for subscription: ${subscription.id}`);
+            log.info(`[CRON] Handled expiry for subscription: ${subscription.id}`);
           } catch (error: any) {
-            console.error(`[CRON] Failed to handle expiry for subscription ${subscription.id}:`, error.message);
+            log.error(`[CRON] Failed to handle expiry for subscription ${subscription.id}`, { error: error.message });
           }
         }
 
-        console.log('[CRON] Subscription expiry job completed');
+        log.info('[CRON] Subscription expiry job completed');
       } catch (error: any) {
-        console.error('[CRON] Subscription expiry job failed:', error.message);
+        log.error('[CRON] Subscription expiry job failed', { error: error.message });
       }
     });
 
     this.jobs.set('subscriptionExpiry', job);
-    console.log('Subscription expiry job scheduled (daily at 1:00 AM)');
+    log.info('Subscription expiry job scheduled (daily at 1:00 AM)');
   }
 
   private startCommissionReportJob(): void {
     const job = cron.schedule('0 2 * * *', async () => {
-      console.log('[CRON] Running commission report generation job...');
+      log.info('[CRON] Running commission report generation job...');
 
       try {
         const now = new Date();
@@ -195,22 +198,22 @@ export class CronJobService {
           null as any
         );
 
-        console.log(`[CRON] Generated commission report for ${yesterday.toDateString()}`);
-        console.log(`[CRON] Report summary:`, {
+        log.info(`[CRON] Generated commission report for ${yesterday.toDateString()}`);
+        log.info(`[CRON] Report summary`, {
           totalGrossSales: report.total_gross_sales,
           totalCommission: report.total_commission,
           transactionCount: report.transaction_count,
           organizerCount: report.organizer_count
         });
 
-        console.log('[CRON] Commission report job completed');
+        log.info('[CRON] Commission report job completed');
       } catch (error: any) {
-        console.error('[CRON] Commission report job failed:', error.message);
+        log.error('[CRON] Commission report job failed', { error: error.message });
       }
     });
 
     this.jobs.set('commissionReport', job);
-    console.log('Commission report job scheduled (daily at 2:00 AM)');
+    log.info('Commission report job scheduled (daily at 2:00 AM)');
   }
 
   public getJobsStatus(): { name: string; running: boolean }[] {
@@ -227,7 +230,7 @@ export class CronJobService {
   }
 
   public async triggerJob(jobName: string): Promise<void> {
-    console.log(`[MANUAL] Triggering job: ${jobName}`);
+    log.info(`[MANUAL] Triggering job: ${jobName}`);
 
     switch (jobName) {
       case 'escrowRelease':

@@ -3,6 +3,9 @@ import { db } from '../utils/db';
 import { User } from '../types/database';
 import { generateQRCode } from '../utils/qrCode';
 import { sendEmail } from '../utils/sendEmail';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('checkoutController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -118,10 +121,10 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
     }
 
     try {
-      console.log(`✅ Order created successfully: ${orderNumber}`);
-      console.log(`📧 Email would be sent to: ${customerInfo.email}`);
+      log.info(`✅ Order created successfully: ${orderNumber}`);
+      log.info(`📧 Email would be sent to: ${customerInfo.email}`);
     } catch (emailError) {
-      console.error('Failed to send confirmation email:', emailError);
+      log.error('Failed to send confirmation email', { error: emailError });
     }
 
     const populatedOrder = await db.findById('orders', order!.id, '*, event:event_id(title, date, location), user:user_id(first_name, last_name, email)');
@@ -134,7 +137,7 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error('Create order error:', error);
+    log.error('Create order error', { error });
     res.status(500).json({ 
       message: 'Failed to create order',
       error: error.message 
@@ -162,7 +165,7 @@ export const getOrder = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error('Get order error:', error);
+    log.error('Get order error', { error });
     res.status(500).json({ 
       message: 'Failed to get order',
       error: error.message 
@@ -195,7 +198,7 @@ export const getUserOrders = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error('Get user orders error:', error);
+    log.error('Get user orders error', { error });
     res.status(500).json({ 
       message: 'Failed to get orders',
       error: error.message 
@@ -229,7 +232,7 @@ export const getUserTickets = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error('Get user tickets error:', error);
+    log.error('Get user tickets error', { error });
     res.status(500).json({ 
       message: 'Failed to get tickets',
       error: error.message 
@@ -283,7 +286,7 @@ export const cancelOrder = async (req: AuthRequest, res: Response) => {
     });
 
   } catch (error: any) {
-    console.error('Cancel order error:', error);
+    log.error('Cancel order error', { error });
     res.status(500).json({ 
       message: 'Failed to cancel order',
       error: error.message 

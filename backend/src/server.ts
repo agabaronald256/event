@@ -11,8 +11,11 @@ import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
+import morgan from 'morgan';
+import requestId from 'express-request-id';
 import verifyConnection from './config/database';
 import { validatePaymentConfig } from './config/payment';
+import { getLogger, stream } from './utils/logger';
 import authRoutes from './routes/auth';
 import userRoutes from './routes/users';
 import eventRoutes from './routes/events';
@@ -35,6 +38,8 @@ dotenv.config();
 
 const app = express();
 app.disable('x-powered-by');
+app.use(requestId());
+app.use(morgan(':method :url :status :response-time ms', { stream }));
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
@@ -49,11 +54,13 @@ const io = new Server(server, {
   }
 });
 
+const log = getLogger('server.ts');
+
 try {
   validatePaymentConfig();
 } catch (error: any) {
-  console.error('❌ Payment configuration error:', error.message);
-  console.error('Application will continue but payment features may not work.');
+  log.error('❌ Payment configuration error', { error: error.message });
+  log.warn('Application will continue but payment features may not work.');
 }
 
 const limiter = rateLimit({
@@ -125,14 +132,14 @@ const uploadsPath = path.join(__dirname, '../uploads');
 app.use('/uploads', express.static(uploadsPath));
 
 io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
+  log.info('User connected', { socketId: socket.id });
 
   socket.on('join-event', (eventId) => {
     socket.join(`event-${eventId}`);
   });
 
   socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
+    log.info('User disconnected', { socketId: socket.id });
   });
 });
 
@@ -175,10 +182,10 @@ const autoUpdateEventStatuses = async () => {
   try {
     const affected = await db.rpc('auto_complete_events');
     if (affected > 0) {
-      console.log(`Auto-completed ${affected} events`);
+      log.info(`Auto-completed ${affected} events`);
     }
   } catch (error) {
-    console.error('Auto update event statuses error:', (error as any).message || error);
+    log.error('Auto update event statuses error', { error: (error as any)?.message || error });
   }
 };
 
@@ -206,8 +213,7 @@ app.get('/api/debug/events', async (req, res) => {
 
 const { uploadEventImages } = require('./middleware/upload');
 app.post('/api/test-upload', uploadEventImages, (req, res) => {
-  console.log('Test upload - Body:', req.body);
-  console.log('Test upload - Files:', req.files);
+  log.info('Test upload', { body: req.body, files: req.files });
   res.json({
     success: true,
     body: req.body,
@@ -261,7 +267,7 @@ app.get('/api/test-event', async (req, res) => {
     };
 
     const event = await db.create('events', testEvent);
-    console.log('Test event created:', event?.id);
+    log.info('Test event created', { eventId: event?.id });
 
     res.json({
       success: true,
@@ -269,7 +275,7 @@ app.get('/api/test-event', async (req, res) => {
       eventId: event?.id
     });
   } catch (error: any) {
-    console.error('Test event creation error:', error);
+    log.error('Test event creation error', { error: error.message });
     res.status(500).json({
       success: false,
       error: error.message,
@@ -286,41 +292,41 @@ const PORT = process.env.PORT || 5000;
   await verifyConnection();
 
   server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+    log.info(`✅ Server running on port ${PORT}`);
 
     setInterval(autoUpdateEventStatuses, 60 * 1000);
     autoUpdateEventStatuses();
 
     try {
       cronJobService.startAll();
-      console.log('✅ Cron jobs initialized successfully');
+      log.info('✅ Cron jobs initialized successfully');
     } catch (error: any) {
-      console.error('❌ Failed to start cron jobs:', error.message);
+      log.error('❌ Failed to start cron jobs', { error: error.message });
     }
 
     try {
       const monitoringJobService = new MonitoringJobService();
       monitoringJobService.startMonitoringJobs();
-      console.log('✅ Monitoring jobs initialized successfully');
+      log.info('✅ Monitoring jobs initialized successfully');
     } catch (error: any) {
-      console.error('❌ Failed to start monitoring jobs:', error.message);
+      log.error('❌ Failed to start monitoring jobs', { error: error.message });
     }
   });
 })();
 
 process.on('SIGTERM', () => {
-  console.log('SIGTERM signal received: closing HTTP server');
+  log.info('SIGTERM signal received: closing HTTP server');
   cronJobService.stopAll();
   server.close(() => {
-    console.log('HTTP server closed');
+    log.info('HTTP server closed');
   });
 });
 
 process.on('SIGINT', () => {
-  console.log('SIGINT signal received: closing HTTP server');
+  log.info('SIGINT signal received: closing HTTP server');
   cronJobService.stopAll();
   server.close(() => {
-    console.log('HTTP server closed');
+    log.info('HTTP server closed');
   });
 });
 

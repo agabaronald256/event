@@ -1,3 +1,7 @@
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('payment.ts');
+
 /**
  * Payment Gateway Configuration
  * 
@@ -48,7 +52,7 @@ export const validatePaymentConfig = (): void => {
 
     // Warn if using test keys in production
     if (process.env.NODE_ENV === 'production' && mode === 'test') {
-      console.warn(
+      log.warn(
         '⚠️  WARNING: Running in production with Flutterwave TEST mode. ' +
         'Set FLUTTERWAVE_MODE=live for production.'
       );
@@ -56,13 +60,13 @@ export const validatePaymentConfig = (): void => {
 
     // Warn if using live keys in development
     if (process.env.NODE_ENV === 'development' && mode === 'live') {
-      console.warn(
+      log.warn(
         '⚠️  WARNING: Running in development with Flutterwave LIVE mode. ' +
         'Real transactions will be processed!'
       );
     }
 
-    console.log(`✓ Payment gateway configured: Flutterwave (${mode} mode)`);
+    log.info(`✓ Payment gateway configured: Flutterwave (${mode} mode)`);
   }
 };
 

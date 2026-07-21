@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { FiUser, FiMail, FiShield, FiEdit2, FiSave, FiX } from 'react-icons/fi';
 import Button from '../components/UI/Button';
@@ -24,11 +26,18 @@ const Profile: React.FC = () => {
     }
   }, [isEditing]);
 
-  const handleSave = () => {
-    // TODO: Implement profile update API call
-    setIsEditing(false);
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+  const handleSave = async () => {
+    try {
+      await axios.put('/api/auth/profile', {
+        firstName: formData.firstName,
+        lastName: formData.lastName
+      });
+      setIsEditing(false);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update profile');
+    }
   };
 
   const handleCancel = () => {

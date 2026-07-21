@@ -1,4 +1,7 @@
+import { getLogger } from './logger';
 import QRCode from 'qrcode';
+
+const log = getLogger('qrCode.ts');
 
 export const generateQRCode = async (data: string): Promise<string> => {
   try {
@@ -15,7 +18,7 @@ export const generateQRCode = async (data: string): Promise<string> => {
     
     return qrCodeDataURL;
   } catch (error) {
-    console.error('QR Code generation error:', error);
+    log.error('QR Code generation error', { error });
     throw new Error('Failed to generate QR code');
   }
 };
@@ -34,7 +37,7 @@ export const generateQRCodeBuffer = async (data: string): Promise<Buffer> => {
     
     return buffer;
   } catch (error) {
-    console.error('QR Code buffer generation error:', error);
+    log.error('QR Code buffer generation error', { error });
     throw new Error('Failed to generate QR code buffer');
   }
 };

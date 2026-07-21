@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import SubscriptionService from '../services/SubscriptionService';
 import { User } from '../types/database';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('planEnforcement.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -63,7 +66,7 @@ export const checkEventCreationLimit = async (
 
     next();
   } catch (error: any) {
-    console.error('Plan enforcement error:', error);
+    log.error('Plan enforcement error', { error });
     next(error);
   }
 };
@@ -98,7 +101,7 @@ export const checkFeatureAccess = (feature: 'customBranding' | 'advancedAnalytic
 
       next();
     } catch (error: any) {
-      console.error('Feature access check error:', error);
+      log.error('Feature access check error', { error });
       next(error);
     }
   };

@@ -2,6 +2,9 @@ import { db } from '../utils/db';
 import { User, Event, EscrowTransaction, Payout, Order } from '../models';
 import axios from 'axios';
 import { EmailService } from './EmailService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('EscrowService.ts');
 
 interface PayoutResult {
   success: boolean;
@@ -204,7 +207,7 @@ class EscrowService {
         }
       }
     } catch (error: any) {
-      console.error('Payout processing error:', error);
+      log.error('Payout processing error', { error });
     }
   }
 
@@ -243,7 +246,7 @@ class EscrowService {
     try {
       const organizer = await db.findById<User>('users', payout.organizer_id);
       if (!organizer) {
-        console.error('Organizer not found for payout confirmation email');
+        log.error('Organizer not found for payout confirmation email');
         return;
       }
 
@@ -265,9 +268,9 @@ class EscrowService {
         }
       });
 
-      console.log(`Payout confirmation email sent to ${organizer.email}`);
+      log.info(`Payout confirmation email sent to ${organizer.email}`);
     } catch (error: any) {
-      console.error('Failed to send payout confirmation email:', error.message);
+      log.error('Failed to send payout confirmation email', { error: error.message });
     }
   }
 
@@ -300,14 +303,14 @@ class EscrowService {
         }
       });
 
-      console.log(`Admin notification sent for failed payout ${payout.id}`);
+      log.info(`Admin notification sent for failed payout ${payout.id}`);
     } catch (error: any) {
-      console.error('Failed to send admin notification for failed payout:', error.message);
-      console.error(`CRITICAL: Payout failed - ID: ${payout.id}`);
-      console.error(`Organizer: ${payout.organizer_id}`);
-      console.error(`Amount: ${payout.net_amount} ${payout.currency}`);
-      console.error(`Attempts: ${payout.attempts}`);
-      console.error(`Error: ${payout.failure_reason}`);
+      log.error('Failed to send admin notification for failed payout', { error: error.message });
+      log.error(`CRITICAL: Payout failed - ID: ${payout.id}`);
+      log.error(`Organizer: ${payout.organizer_id}`);
+      log.error(`Amount: ${payout.net_amount} ${payout.currency}`);
+      log.error(`Attempts: ${payout.attempts}`);
+      log.error(`Error: ${payout.failure_reason}`);
     }
   }
 

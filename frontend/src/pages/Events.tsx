@@ -118,19 +118,6 @@ const Events: React.FC = () => {
 
   
 
-  const mockEventData = (event: any) => ({
-    ...event,
-    attendeeCount: event.soldTickets || Math.floor(Math.random() * 500) + 50,
-    isPopular: Math.random() > 0.7,
-    isTrending: Math.random() > 0.8,
-    rating: Math.random() * 2 + 3, // 3-5 rating
-    reviewCount: Math.floor(Math.random() * 100) + 10,
-    organizer: {
-      name: event.organizer?.firstName ? `${event.organizer.firstName} ${event.organizer.lastName}` : 'Event Organizer',
-      avatar: event.organizer?.avatar
-    }
-  });
-
   return (
     <div className="min-h-screen bg-white">
       <div className="border-b border-gray-200">
@@ -385,7 +372,7 @@ const Events: React.FC = () => {
                         {(() => { const displayEvents = viewFilter === 'all' ? eventsData?.events : viewFilter === 'trending' ? trendingEvents : upcomingEvents; return displayEvents || []; })().map((event: any) => (
                           <EventCard
                             key={event._id}
-                            event={mockEventData(event)}
+                            event={event}
                             variant="default"
                           />
                         ))}
@@ -395,7 +382,7 @@ const Events: React.FC = () => {
                         {(() => { const displayEvents = viewFilter === 'all' ? eventsData?.events : viewFilter === 'trending' ? trendingEvents : upcomingEvents; return displayEvents || []; })().map((event: any) => (
                           <EventCard
                             key={event._id}
-                            event={mockEventData(event)}
+                            event={event}
                             variant="compact"
                           />
                         ))}

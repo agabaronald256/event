@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { FiSearch, FiMapPin, FiCalendar, FiX, FiTrendingUp } from 'react-icons/fi';
 import { useDebounce } from '../../hooks/useDebounce';
+import axios from 'axios';
 
 interface SearchSuggestion {
   type: 'event' | 'location' | 'category' | 'organizer';
@@ -32,48 +33,19 @@ const EventSearch: React.FC<EventSearchProps> = ({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [trendingSearches] = useState<string[]>([
+  const trendingSearches: string[] = [
     'Music concerts',
     'Tech meetups',
     'Food festivals',
     'Business conferences',
     'Art exhibitions'
-  ]);
+  ];
 
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   
   // Debounce the query to reduce API calls
   const debouncedQuery = useDebounce(query, 300);
-
-  // Mock suggestions - in real app, this would come from API
-  const mockSuggestions: SearchSuggestion[] = [
-    {
-      type: 'event',
-      title: 'Uganda Music Festival 2024',
-      subtitle: 'Kampala • Tomorrow',
-      image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=100',
-      id: '1'
-    },
-    {
-      type: 'category',
-      title: 'Music Events',
-      subtitle: '45 upcoming events',
-      id: '2'
-    },
-    {
-      type: 'location',
-      title: 'Kampala',
-      subtitle: '120 events this month',
-      id: '3'
-    },
-    {
-      type: 'organizer',
-      title: 'EventPro Uganda',
-      subtitle: '15 events organized',
-      id: '4'
-    }
-  ];
 
   useEffect(() => {
     // Load recent searches from localStorage
@@ -98,15 +70,24 @@ const EventSearch: React.FC<EventSearchProps> = ({
   useEffect(() => {
     if (debouncedQuery.length > 2) {
       setIsLoading(true);
-      // Simulate API call - in production, this would be an actual API call
-      setTimeout(() => {
-        const filtered = mockSuggestions.filter(s => 
-          s.title.toLowerCase().includes(debouncedQuery.toLowerCase())
-        );
-        setSuggestions(filtered);
-        setIsLoading(false);
-        setShowSuggestions(true);
-      }, 100);
+      axios.get('/api/events', { params: { search: debouncedQuery, limit: 5 } })
+        .then(res => {
+          const events = res.data.events || [];
+          const mapped: SearchSuggestion[] = events.map((e: any) => ({
+            type: 'event' as const,
+            title: e.title,
+            subtitle: e.location ? `${e.location}${e.date ? ` • ${new Date(e.date).toLocaleDateString()}` : ''}` : undefined,
+            image: e.images?.[0],
+            id: e._id || e.id
+          }));
+          setSuggestions(mapped);
+          setIsLoading(false);
+          setShowSuggestions(true);
+        })
+        .catch(() => {
+          setSuggestions([]);
+          setIsLoading(false);
+        });
     } else {
       setSuggestions([]);
       setIsLoading(false);

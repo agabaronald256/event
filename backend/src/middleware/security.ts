@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('security.ts');
 
 /**
  * Rate limiting middleware for payment endpoints
@@ -159,7 +162,7 @@ export const verifyWebhookSignature = (req: Request, res: Response, next: NextFu
   const webhookSecret = process.env.FLUTTERWAVE_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    console.error('FLUTTERWAVE_WEBHOOK_SECRET not configured');
+    log.error('FLUTTERWAVE_WEBHOOK_SECRET not configured');
     return res.status(500).json({ 
       success: false, 
       message: 'Webhook verification not configured' 
@@ -167,7 +170,7 @@ export const verifyWebhookSignature = (req: Request, res: Response, next: NextFu
   }
 
   if (!signature) {
-    console.warn('Webhook received without signature');
+    log.warn('Webhook received without signature');
     return res.status(403).json({ 
       success: false, 
       message: 'Webhook signature missing' 
@@ -196,7 +199,7 @@ export const verifyWebhookSignature = (req: Request, res: Response, next: NextFu
     }
   } catch {}
 
-  console.warn('Invalid webhook signature received');
+  log.warn('Invalid webhook signature received');
   return res.status(403).json({ 
     success: false, 
     message: 'Invalid webhook signature' 
@@ -227,14 +230,14 @@ export const auditLog = (action: string) => {
       body: sanitizeLogData(req.body)
     };
 
-    console.log('[AUDIT]', JSON.stringify(logEntry));
+    log.info('[AUDIT]', JSON.stringify(logEntry));
 
     // Store in database for permanent record
     try {
       const { db } = await import('../utils/db');
       await db.create('audit_logs', logEntry);
     } catch (error) {
-      console.error('Failed to store audit log:', error);
+      log.error('Failed to store audit log', { error });
     }
 
     next();
@@ -301,7 +304,7 @@ export const pciCompliance = (req: Request, res: Response, next: NextFunction) =
 
   for (const pattern of cardPatterns) {
     if (pattern.test(body) || pattern.test(query)) {
-      console.error('PCI VIOLATION: Potential card data detected in request');
+      log.error('PCI VIOLATION: Potential card data detected in request');
       return res.status(400).json({ 
         success: false, 
         message: 'Invalid request: Card data should not be sent to this endpoint. Use payment gateway hosted page.' 

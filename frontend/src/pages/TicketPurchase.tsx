@@ -1,17 +1,15 @@
-import React from 'react';
+import { useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 
 const TicketPurchase: React.FC = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-  return (
-    <div className="min-h-screen bg-neutral-50 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h1 className="text-2xl font-bold text-neutral-900 mb-6">Purchase Tickets</h1>
-          <p className="text-neutral-600">Ticket purchase functionality coming soon...</p>
-        </div>
-      </div>
-    </div>
-  );
+  useEffect(() => {
+    navigate(`/events/${id}/checkout`, { replace: true });
+  }, [id, navigate]);
+
+  return null;
 };
 
 export default TicketPurchase;

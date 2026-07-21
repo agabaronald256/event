@@ -4,6 +4,9 @@ import { getSupabase } from '../config/supabase';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { sendEmail } from '../utils/sendEmail';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('authController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -70,13 +73,13 @@ export const register = async (req: Request, res: Response) => {
           'starter',
           'monthly'
         );
-        console.log(`✅ Default Starter subscription created for agency: ${email}`);
+        log.info(`✅ Default Starter subscription created for agency: ${email}`);
       } catch (error) {
-        console.error('Failed to create default subscription:', error);
+        log.error('Failed to create default subscription', { error });
       }
     }
 
-    console.log(`✅ User registered: ${email}`);
+    log.info(`✅ User registered: ${email}`);
 
     if (authData.session?.access_token) {
       res.cookie('token', authData.session.access_token, COOKIE_OPTIONS);
@@ -94,7 +97,7 @@ export const register = async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    console.error('Registration error:', error);
+    log.error('Registration error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -136,7 +139,7 @@ export const login = async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    console.error('Login error:', error);
+    log.error('Login error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -190,7 +193,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
     res.json({ message: 'Password reset email sent' });
   } catch (error) {
-    console.error('Forgot password error:', error);
+    log.error('Forgot password error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -208,7 +211,7 @@ export const resetPassword = async (req: AuthRequest, res: Response) => {
       message: 'Password updated successfully'
     });
   } catch (error) {
-    console.error('Reset password error:', error);
+    log.error('Reset password error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -227,7 +230,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
       message: 'Email verified successfully'
     });
   } catch (error) {
-    console.error('Verify email error:', error);
+    log.error('Verify email error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -251,7 +254,7 @@ export const getCsrfToken = async (req: AuthRequest, res: Response) => {
       csrfToken: token
     });
   } catch (error) {
-    console.error('CSRF token generation error:', error);
+    log.error('CSRF token generation error', { error });
     res.status(500).json({ 
       success: false, 
       message: 'Failed to generate CSRF token' 

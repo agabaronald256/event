@@ -69,19 +69,6 @@ const CategoryPage: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const mockEventData = (event: any) => ({
-    ...event,
-    attendeeCount: event.soldTickets || Math.floor(Math.random() * 500) + 50,
-    isPopular: Math.random() > 0.7,
-    isTrending: Math.random() > 0.8,
-    rating: Math.random() * 2 + 3,
-    reviewCount: Math.floor(Math.random() * 100) + 10,
-    organizer: {
-      name: event.organizer?.firstName ? `${event.organizer.firstName} ${event.organizer.lastName}` : 'Event Organizer',
-      avatar: event.organizer?.avatar
-    }
-  });
-
   const categoryName = filters.categories[0] || 'Category';
 
   return (
@@ -135,7 +122,7 @@ const CategoryPage: React.FC = () => {
           <div className="flex-1">
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {(viewFilter === 'all' ? eventsData?.events : viewFilter === 'trending' ? trendingCategory : upcomingCategory)?.map((event: any) => (
-                <EventCard key={event._id} event={mockEventData(event)} variant="default" />
+                <EventCard key={event._id} event={event} variant="default" />
               ))}
             </div>
 

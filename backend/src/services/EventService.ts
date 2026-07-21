@@ -1,5 +1,8 @@
 import { db } from '../utils/db';
 import { Event, TeamMember } from '../models';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('EventService.ts');
 
 type EventStatus = 'draft' | 'published' | 'sold_out' | 'ended' | 'cancelled';
 
@@ -527,7 +530,7 @@ export class EventService {
 
       await db.update('events', eventId, { analytics });
     } catch (error) {
-      console.error('Failed to track event view:', error);
+      log.error('Failed to track event view', { error });
     }
   }
 
@@ -547,7 +550,7 @@ export class EventService {
         }
       });
     } catch (error) {
-      console.error('Failed to initialize event analytics:', error);
+      log.error('Failed to initialize event analytics', { error });
     }
   }
 

@@ -1,6 +1,9 @@
+import { getLogger } from '../utils/logger';
 import axios from 'axios';
 import { Request } from 'express';
 import { PaymentAdapter, PaymentInitParams, PaymentInitResult, VerifiedPayment, PayoutParams, PayoutResult } from './types';
+
+const log = getLogger('flutterwaveAdapter.ts');
 
 const FLUTTERWAVE_BASE_URL = 'https://api.flutterwave.com/v3';
 
@@ -19,7 +22,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
     this.baseUrl = FLUTTERWAVE_BASE_URL;
     
     // Log configuration mode (without exposing keys)
-    console.log(`Flutterwave adapter initialized in ${this.mode} mode`);
+    log.info(`Flutterwave adapter initialized in ${this.mode} mode`);
   }
 
   async initiate(params: PaymentInitParams): Promise<PaymentInitResult> {
@@ -43,7 +46,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         payment_options: 'card,mobilemoney,ussd,banktransfer'
       };
 
-      console.log(`Initiating Flutterwave payment in ${this.mode} mode for reference: ${params.reference}`);
+      log.info(`Initiating Flutterwave payment in ${this.mode} mode for reference: ${params.reference}`);
 
       const response = await axios.post(
         `${this.baseUrl}/payments`,
@@ -65,14 +68,14 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         reference: params.reference
       };
     } catch (error: any) {
-      console.error('Flutterwave payment initiation error:', error.response?.data || error.message);
+      log.error('Flutterwave payment initiation error', { error: error.response?.data || error.message });
       throw new Error(`Failed to initiate payment: ${error.response?.data?.message || error.message}`);
     }
   }
 
   async verify(referenceOrId: string): Promise<VerifiedPayment> {
     try {
-      console.log(`Verifying Flutterwave transaction: ${referenceOrId}`);
+      log.info(`Verifying Flutterwave transaction: ${referenceOrId}`);
       
       const url = `${this.baseUrl}/transactions/${referenceOrId}/verify`;
       const response = await axios.get(url, {
@@ -105,7 +108,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         meta: data.meta || {}
       };
     } catch (error: any) {
-      console.error('Flutterwave verification error:', error.response?.data || error.message);
+      log.error('Flutterwave verification error', { error: error.response?.data || error.message });
       throw new Error(`Failed to verify payment: ${error.response?.data?.message || error.message}`);
     }
   }
@@ -116,18 +119,18 @@ export class FlutterwaveAdapter implements PaymentAdapter {
       const signature = req.headers['verif-hash'] as string;
       
       if (!this.webhookSecret) {
-        console.error('Webhook secret not configured');
+        log.error('Webhook secret not configured');
         return null;
       }
 
       if (!signature) {
-        console.error('Webhook signature missing');
+        log.error('Webhook signature missing');
         return null;
       }
 
       // Verify the signature matches our webhook secret
       if (signature !== this.webhookSecret) {
-        console.error('Invalid webhook signature');
+        log.error('Invalid webhook signature');
         return null;
       }
 
@@ -135,7 +138,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
       
       // Flutterwave sends different event types
       if (payload.event !== 'charge.completed') {
-        console.log(`Ignoring webhook event: ${payload.event}`);
+        log.info(`Ignoring webhook event: ${payload.event}`);
         return null;
       }
 
@@ -143,11 +146,11 @@ export class FlutterwaveAdapter implements PaymentAdapter {
 
       // Only process successful payments
       if (data.status !== 'successful') {
-        console.log(`Webhook received for non-successful payment: ${data.status}`);
+        log.info(`Webhook received for non-successful payment: ${data.status}`);
         return null;
       }
 
-      console.log(`Processing webhook for transaction: ${data.tx_ref}`);
+      log.info(`Processing webhook for transaction: ${data.tx_ref}`);
 
       // Map Flutterwave status to our standard status
       let status: 'successful' | 'failed' | 'pending' = 'failed';
@@ -166,14 +169,14 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         meta: data.meta || {}
       };
     } catch (error: any) {
-      console.error('Webhook processing error:', error.message);
+      log.error('Webhook processing error', { error: error.message });
       return null;
     }
   }
 
   async refund(providerPaymentId: string, amount?: number): Promise<{ success: boolean }> {
     try {
-      console.log(`Initiating refund for transaction: ${providerPaymentId}${amount ? ` (amount: ${amount})` : ''}`);
+      log.info(`Initiating refund for transaction: ${providerPaymentId}${amount ? ` (amount: ${amount})` : ''}`);
       
       const url = `${this.baseUrl}/transactions/${providerPaymentId}/refund`;
       const payload: any = {};
@@ -194,14 +197,14 @@ export class FlutterwaveAdapter implements PaymentAdapter {
       const success = status === 'success';
       
       if (success) {
-        console.log(`Refund successful for transaction: ${providerPaymentId}`);
+        log.info(`Refund successful for transaction: ${providerPaymentId}`);
       } else {
-        console.error(`Refund failed for transaction: ${providerPaymentId}`, response.data);
+        log.error(`Refund failed for transaction: ${providerPaymentId}`, { error: response.data });
       }
       
       return { success };
     } catch (error: any) {
-      console.error('Refund error:', error.response?.data || error.message);
+      log.error('Refund error', { error: error.response?.data || error.message });
       return { success: false };
     }
   }
@@ -223,7 +226,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
 
       return response.data.data;
     } catch (error: any) {
-      console.error('Get payment details error:', error.response?.data || error.message);
+      log.error('Get payment details error', { error: error.response?.data || error.message });
       throw new Error(`Failed to get payment details: ${error.response?.data?.message || error.message}`);
     }
   }
@@ -239,7 +242,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
    */
   async transfer(params: PayoutParams): Promise<PayoutResult> {
     try {
-      console.log(`Initiating transfer in ${this.mode} mode for reference: ${params.reference}`);
+      log.info(`Initiating transfer in ${this.mode} mode for reference: ${params.reference}`);
 
       const payload = {
         account_bank: params.accountBank,
@@ -266,7 +269,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
       );
 
       if (response.data.status !== 'success') {
-        console.error(`Transfer initiation failed:`, response.data);
+        log.error(`Transfer initiation failed`, { error: response.data });
         return {
           success: false,
           error: response.data.message || 'Transfer initiation failed',
@@ -275,7 +278,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
       }
 
       const data = response.data.data;
-      console.log(`Transfer initiated successfully: ${data.id}`);
+      log.info(`Transfer initiated successfully: ${data.id}`);
 
       return {
         success: true,
@@ -285,7 +288,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         response: response.data
       };
     } catch (error: any) {
-      console.error('Transfer initiation error:', error.response?.data || error.message);
+      log.error('Transfer initiation error', { error: error.response?.data || error.message });
       return {
         success: false,
         error: error.response?.data?.message || error.message,
@@ -299,7 +302,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
    */
   async verifyTransfer(transferId: string): Promise<PayoutResult> {
     try {
-      console.log(`Verifying transfer: ${transferId}`);
+      log.info(`Verifying transfer: ${transferId}`);
 
       const response = await axios.get(
         `${this.baseUrl}/transfers/${transferId}`,
@@ -331,7 +334,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
         response: response.data
       };
     } catch (error: any) {
-      console.error('Transfer verification error:', error.response?.data || error.message);
+      log.error('Transfer verification error', { error: error.response?.data || error.message });
       return {
         success: false,
         error: error.response?.data?.message || error.message,
@@ -362,7 +365,7 @@ export class FlutterwaveAdapter implements PaymentAdapter {
 
       return [];
     } catch (error: any) {
-      console.error('Get banks error:', error.response?.data || error.message);
+      log.error('Get banks error', { error: error.response?.data || error.message });
       return [];
     }
   }

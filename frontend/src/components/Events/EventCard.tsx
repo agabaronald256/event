@@ -33,11 +33,11 @@ interface EventCardProps {
     }[];
     category: string;
     tags: string[];
-    attendeeCount: number;
-    isPopular: boolean;
-    isTrending: boolean;
-    rating: number;
-    reviewCount: number;
+    attendeeCount?: number;
+    isPopular?: boolean;
+    isTrending?: boolean;
+    rating?: number;
+    reviewCount?: number;
     status?: string;
   };
   variant?: 'default' | 'featured' | 'compact';
@@ -144,7 +144,7 @@ const EventCard: React.FC<EventCardProps> = ({
                 </span>
                 <div className="flex items-center text-xs text-neutral-600 flex-shrink-0">
                   <FiUsers className="w-3.5 h-3.5 mr-1 text-neutral-500" />
-                  <span className="font-medium">{event.attendeeCount}</span>
+                  <span className="font-medium">{event.attendeeCount ?? 0}</span>
                 </div>
               </div>
             </div>
@@ -230,7 +230,7 @@ const EventCard: React.FC<EventCardProps> = ({
               </span>
             </div>
             <div className="flex items-center gap-4 text-sm text-neutral-600 flex-shrink-0">
-              {event.rating > 0 && (
+              {event.rating != null && event.rating > 0 && (
                 <div className="flex items-center">
                   <FiStar className="w-4 h-4 text-warning mr-1 flex-shrink-0" />
                   <span className="font-medium">{event.rating.toFixed(1)}</span>
@@ -238,7 +238,7 @@ const EventCard: React.FC<EventCardProps> = ({
               )}
               <div className="flex items-center">
                 <FiUsers className="w-4 h-4 mr-1 text-neutral-500 flex-shrink-0" />
-                <span className="font-medium">{event.attendeeCount}</span>
+                <span className="font-medium">{event.attendeeCount ?? 0}</span>
               </div>
             </div>
           </div>

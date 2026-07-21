@@ -5,6 +5,9 @@ import { FlutterwaveAdapter } from '../payments/flutterwaveAdapter';
 import { currencyService } from '../utils/currencyService';
 import EscrowService from './EscrowService';
 import { MonitoringService } from './MonitoringService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('PaymentService.ts');
 
 interface InitiatePaymentParams {
   eventId: string;
@@ -517,7 +520,7 @@ class PaymentService {
 
       const event = await db.findById<Event>('events', order.event_id);
       if (!event) {
-        console.error('Event not found for refund email');
+        log.error('Event not found for refund email');
         return;
       }
 
@@ -538,9 +541,9 @@ class PaymentService {
         }
       });
 
-      console.log(`Refund confirmation email sent to ${order.customer_info.email}`);
+      log.info(`Refund confirmation email sent to ${order.customer_info.email}`);
     } catch (error: any) {
-      console.error('Failed to send refund confirmation email:', error.message);
+      log.error('Failed to send refund confirmation email', { error: error.message });
     }
   }
 }

@@ -1,6 +1,9 @@
 import { db } from '../utils/db';
 import { Payout, Subscription, SystemAlert, GatewayHealthCheck } from '../models';
 import axios from 'axios';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('MonitoringService.ts');
 
 export class MonitoringService {
   private alertingService: AlertingService;
@@ -53,7 +56,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      console.error('Error tracking payment failure:', error);
+      log.error('Error tracking payment failure', { error });
     }
   }
 
@@ -86,7 +89,7 @@ export class MonitoringService {
         metadata: { reference, gateway, errorMessage, payload }
       });
     } catch (error) {
-      console.error('Error tracking webhook failure:', error);
+      log.error('Error tracking webhook failure', { error });
     }
   }
 
@@ -110,7 +113,7 @@ export class MonitoringService {
         }
       });
     } catch (error) {
-      console.error('Error tracking payout failure:', error);
+      log.error('Error tracking payout failure', { error });
     }
   }
 
@@ -159,7 +162,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      console.error('Error tracking subscription expiry:', error);
+      log.error('Error tracking subscription expiry', { error });
     }
   }
 
@@ -223,7 +226,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      console.error('Error checking gateway health:', error);
+      log.error('Error checking gateway health', { error });
     }
   }
 
@@ -256,7 +259,7 @@ export class MonitoringService {
         });
       }
     } catch (error) {
-      console.error('Error tracking email failure:', error);
+      log.error('Error tracking email failure', { error });
     }
   }
 
@@ -442,7 +445,7 @@ export class AlertingService {
         await this.sendAlertNotification(alert);
       }
     } catch (error) {
-      console.error('Error creating alert:', error);
+      log.error('Error creating alert', { error });
     }
   }
 
@@ -472,7 +475,7 @@ export class AlertingService {
         last_notification_at: new Date().toISOString()
       });
     } catch (error) {
-      console.error('Error sending alert notification:', error);
+      log.error('Error sending alert notification', { error });
     }
   }
 

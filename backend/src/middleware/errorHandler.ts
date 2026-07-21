@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { PostgrestError } from '@supabase/supabase-js';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('errorHandler.ts');
 
 interface CustomError extends Error {
   statusCode?: number;
@@ -8,7 +11,7 @@ interface CustomError extends Error {
 }
 
 export const errorHandler = (err: CustomError, req: Request, res: Response, next: NextFunction) => {
-  console.error(err);
+  log.error('Unhandled error', { error: err });
 
   if (err.name === 'PostgrestError') {
     const pgError = err as any;

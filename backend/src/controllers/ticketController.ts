@@ -4,6 +4,9 @@ import { User } from '../types/database';
 import { generateQRCode } from '../utils/qrCode';
 import PDFDocument from 'pdfkit';
 import { createCanvas } from 'canvas';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('ticketController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -23,7 +26,7 @@ export const getUserTickets = async (req: AuthRequest, res: Response) => {
       tickets
     });
   } catch (error: any) {
-    console.error('Get user tickets error:', error);
+    log.error('Get user tickets error', { error });
     res.status(500).json({
       message: 'Failed to fetch tickets',
       error: error.message
@@ -68,7 +71,7 @@ export const getTicketDetails = async (req: AuthRequest, res: Response) => {
       ticket: t
     });
   } catch (error: any) {
-    console.error('Get ticket details error:', error);
+    log.error('Get ticket details error', { error });
     res.status(500).json({
       message: 'Failed to fetch ticket details',
       error: error.message
@@ -159,7 +162,7 @@ export const downloadTicket = async (req: AuthRequest, res: Response) => {
       res.send(buffer);
     }
   } catch (error: any) {
-    console.error('Download ticket error:', error);
+    log.error('Download ticket error', { error });
     res.status(500).json({
       message: 'Failed to download ticket',
       error: error.message
@@ -250,7 +253,7 @@ export const scanTicket = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Scan ticket error:', error);
+    log.error('Scan ticket error', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to scan ticket',
@@ -293,7 +296,7 @@ export const getScanStats = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get scan stats error:', error);
+    log.error('Get scan stats error', { error });
     res.status(500).json({
       message: 'Failed to fetch scan statistics',
       error: error.message
@@ -332,7 +335,7 @@ export const getUserStats = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get user stats error:', error);
+    log.error('Get user stats error', { error });
     res.status(500).json({
       message: 'Failed to fetch user statistics',
       error: error.message

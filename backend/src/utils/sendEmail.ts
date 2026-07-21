@@ -1,4 +1,7 @@
+import { getLogger } from './logger';
 import nodemailer from 'nodemailer';
+
+const log = getLogger('sendEmail.ts');
 
 interface EmailOptions {
   email: string;
@@ -45,9 +48,9 @@ export const sendEmail = async (options: EmailOptions): Promise<void> => {
 
   try {
     await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully to:', options.email);
+    log.info('Email sent successfully to', { email: options.email });
   } catch (error) {
-    console.error('Email sending failed:', error);
+    log.error('Email sending failed', { error });
     throw new Error('Email could not be sent');
   }
 };

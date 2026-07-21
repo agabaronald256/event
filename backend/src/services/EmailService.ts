@@ -12,6 +12,9 @@ import {
   systemAlertTemplate,
   EmailTemplate
 } from '../utils/emailTemplates';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('EmailService.ts');
 
 export interface EmailOptions {
   to: string;
@@ -77,7 +80,7 @@ export class EmailService {
           html: html
         });
 
-        console.log(`Email sent successfully to ${options.to} (attempt ${attempt})`);
+        log.info(`Email sent successfully to ${options.to} (attempt ${attempt})`);
 
         return {
           success: true,
@@ -85,21 +88,21 @@ export class EmailService {
         };
       } catch (error: any) {
         lastError = error;
-        console.error(`Email send attempt ${attempt} failed:`, error.message);
+        log.error(`Email send attempt ${attempt} failed`, { error: error.message });
 
         if (attempt < maxRetries) {
           const delayMs = Math.pow(2, attempt - 1) * 1000;
-          console.log(`Retrying in ${delayMs}ms...`);
+          log.info(`Retrying in ${delayMs}ms...`);
           await this.delay(delayMs);
         }
       }
     }
 
-    await this.queueFailedEmail(options, lastError?.message || 'Unknown error');
+    await this.queueFailedEmail(options, (lastError as Error)?.message || 'Unknown error');
 
     return {
       success: false,
-      error: lastError?.message || 'Unknown error'
+      error: (lastError as Error)?.message || 'Unknown error'
     };
   }
 
@@ -145,9 +148,9 @@ export class EmailService {
         error: error
       });
 
-      console.log(`Email queued for manual review: ${options.to}`);
+      log.info(`Email queued for manual review: ${options.to}`);
     } catch (queueError: any) {
-      console.error('Failed to queue email:', queueError.message);
+      log.error('Failed to queue email', { error: queueError.message });
     }
   }
 
@@ -162,7 +165,7 @@ export class EmailService {
         range: [0, limit - 1]
       });
     } catch (error: any) {
-      console.error('Error fetching failed emails:', error.message);
+      log.error('Error fetching failed emails', { error: error.message });
       return [];
     }
   }

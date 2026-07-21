@@ -3,6 +3,9 @@ import { db } from '../utils/db';
 import { User } from '../types/database';
 import QRCode from 'qrcode';
 import { EmailService } from '../services/EmailService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('freeEventController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -160,7 +163,7 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
         }
       });
     } catch (emailError) {
-      console.error('Email sending failed:', emailError);
+      log.error('Email sending failed', { error: emailError });
     }
 
     const io = req.app.get('io');
@@ -176,7 +179,7 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
       orderNumber: orderNumber
     });
   } catch (error: any) {
-    console.error('Free event registration error:', error);
+    log.error('Free event registration error', { error });
     res.status(500).json({ 
       success: false, 
       message: 'Registration failed. Please try again.' 
@@ -214,7 +217,7 @@ export const checkIfEventIsFree = async (req: Request, res: Response) => {
       }))
     });
   } catch (error) {
-    console.error('Check free event error:', error);
+    log.error('Check free event error', { error });
     res.status(500).json({ 
       success: false, 
       message: 'Failed to check event pricing' 

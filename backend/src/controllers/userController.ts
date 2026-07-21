@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { db } from '../utils/db';
 import { User } from '../types/database';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('userController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -44,7 +47,7 @@ export const getAllUsers = async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    console.error('Get all users error:', error);
+    log.error('Get all users error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -66,7 +69,7 @@ export const getUser = async (req: AuthRequest, res: Response) => {
       user
     });
   } catch (error) {
-    console.error('Get user error:', error);
+    log.error('Get user error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -92,7 +95,7 @@ export const updateUser = async (req: AuthRequest, res: Response) => {
       user
     });
   } catch (error) {
-    console.error('Update user error:', error);
+    log.error('Update user error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -112,7 +115,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       message: 'User deleted successfully'
     });
   } catch (error) {
-    console.error('Delete user error:', error);
+    log.error('Delete user error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -148,7 +151,7 @@ export const approveAgency = async (req: Request, res: Response) => {
       user: updatedUser
     });
   } catch (error) {
-    console.error('Approve agency error:', error);
+    log.error('Approve agency error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -169,7 +172,7 @@ export const verifyUser = async (req: Request, res: Response) => {
       user: await db.findById('users', req.params.id)
     });
   } catch (error) {
-    console.error('Verify user error:', error);
+    log.error('Verify user error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };

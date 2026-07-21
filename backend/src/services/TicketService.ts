@@ -1,5 +1,8 @@
 import { db } from '../utils/db';
 import { Event, Ticket, Order } from '../models';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('TicketService.ts');
 
 export interface TicketTypeRequest {
   name: string;
@@ -292,7 +295,7 @@ export class TicketService {
       throw new Error('Failed to update ticket quantity');
     }
 
-    console.log(`Ticket quantity updated for event ${eventId}, ticket type ${ticketTypeId}: ${oldQuantity} -> ${newQuantity}`);
+    log.info(`Ticket quantity updated for event ${eventId}, ticket type ${ticketTypeId}: ${oldQuantity} -> ${newQuantity}`);
 
     return updatedEvent;
   }

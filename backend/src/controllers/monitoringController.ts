@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { MonitoringService, AlertingService } from '../services/MonitoringService';
 import { db } from '../utils/db';
 import { User } from '../types/database';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('monitoringController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -20,7 +23,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       data: dashboardData
     });
   } catch (error: any) {
-    console.error('Error fetching dashboard data:', error);
+    log.error('Error fetching dashboard data', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch dashboard data',
@@ -67,7 +70,7 @@ export const getAlerts = async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Error fetching alerts:', error);
+    log.error('Error fetching alerts', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch alerts',
@@ -88,7 +91,7 @@ export const acknowledgeAlert = async (req: AuthRequest, res: Response) => {
       message: 'Alert acknowledged successfully'
     });
   } catch (error: any) {
-    console.error('Error acknowledging alert:', error);
+    log.error('Error acknowledging alert', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to acknowledge alert',
@@ -109,7 +112,7 @@ export const resolveAlert = async (req: AuthRequest, res: Response) => {
       message: 'Alert resolved successfully'
     });
   } catch (error: any) {
-    console.error('Error resolving alert:', error);
+    log.error('Error resolving alert', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to resolve alert',
@@ -166,7 +169,7 @@ export const getPaymentLogs = async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Error fetching payment logs:', error);
+    log.error('Error fetching payment logs', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch payment logs',
@@ -216,7 +219,7 @@ export const getGatewayHealth = async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Error fetching gateway health:', error);
+    log.error('Error fetching gateway health', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch gateway health',
@@ -234,7 +237,7 @@ export const triggerHealthCheck = async (req: Request, res: Response) => {
       message: 'Health check triggered successfully'
     });
   } catch (error: any) {
-    console.error('Error triggering health check:', error);
+    log.error('Error triggering health check', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to trigger health check',
@@ -289,7 +292,7 @@ export const getAlertStatistics = async (req: Request, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Error fetching alert statistics:', error);
+    log.error('Error fetching alert statistics', { error });
     res.status(500).json({
       success: false,
       message: 'Failed to fetch alert statistics',

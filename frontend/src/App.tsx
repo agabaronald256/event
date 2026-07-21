@@ -36,6 +36,7 @@ import StyleGuide from './pages/StyleGuide';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import LoadingSpinner from './components/UI/LoadingSpinner';
 import SkipLink from './components/UI/SkipLink';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   const { loading } = useAuth();
@@ -78,6 +79,7 @@ function App() {
       <SkipLink />
       {!isAuthPage && <Navbar />}
       <main id="main-content" tabIndex={-1} className={isAuthPage ? '' : 'flex-grow'}>
+        <ErrorBoundary>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Home />} />
@@ -185,6 +187,7 @@ function App() {
             </ProtectedRoute>
           } />
         </Routes>
+        </ErrorBoundary>
       </main>
       {!isAuthPage && <Footer />}
     </div>

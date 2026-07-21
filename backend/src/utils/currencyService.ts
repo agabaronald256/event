@@ -1,4 +1,7 @@
+import { getLogger } from './logger';
 import axios from 'axios';
+
+const log = getLogger('currencyService.ts');
 
 /**
  * Exchange rates structure
@@ -92,16 +95,16 @@ export class CurrencyService {
 
       return rates;
     } catch (error) {
-      console.error('Failed to fetch exchange rates:', error);
+      log.error('Failed to fetch exchange rates', { error });
 
       // Return cached rates if available (even if expired)
       if (this.cache.has(baseCurrency)) {
-        console.log('Using expired cached rates due to API failure');
+        log.info('Using expired cached rates due to API failure');
         return this.cache.get(baseCurrency)!;
       }
 
       // Fallback rates (approximate values as of design specification)
-      console.log('Using fallback exchange rates');
+      log.info('Using fallback exchange rates');
       return this.getFallbackRates(baseCurrency);
     }
   }

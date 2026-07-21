@@ -3,6 +3,7 @@ import {
   FiSearch, FiMapPin, FiCalendar, FiDollarSign, FiFilter,
   FiX, FiChevronDown, FiTrendingUp, FiClock, FiUsers
 } from 'react-icons/fi';
+import axios from 'axios';
 
 interface SearchFilters {
   query: string;
@@ -65,17 +66,17 @@ const AdvancedEventSearch: React.FC<AdvancedEventSearchProps> = ({
     'drinks', 'startup', 'tech', 'art', 'culture', 'sports', 'fitness'
   ];
 
-  // Simulate search suggestions
+  // Fetch real search suggestions
   useEffect(() => {
     if (filters.query.length > 2) {
-      const mockSuggestions = [
-        `${filters.query} events in Kampala`,
-        `${filters.query} festival`,
-        `${filters.query} conference`,
-        `${filters.query} workshop`
-      ];
-      setSuggestions(mockSuggestions);
-      setShowSuggestions(true);
+      axios.get('/api/events', { params: { search: filters.query, limit: 5 } })
+        .then(res => {
+          const events = res.data.events || [];
+          const titles = events.map((e: any) => e.title);
+          setSuggestions(titles);
+          setShowSuggestions(true);
+        })
+        .catch(() => setSuggestions([]));
     } else {
       setShowSuggestions(false);
     }

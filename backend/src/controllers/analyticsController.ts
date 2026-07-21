@@ -3,6 +3,9 @@ import { getSupabase } from '../config/supabase';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { CommissionReportingService } from '../services/CommissionReportingService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('analyticsController.ts');
 
 interface AuthRequest extends Request {
   user?: {
@@ -79,7 +82,7 @@ export const getUserAnalytics = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get user analytics error:', error);
+    log.error('Get user analytics error', { error });
     res.status(500).json({
       message: 'Failed to fetch user analytics',
       error: error.message
@@ -180,7 +183,7 @@ export const getAgencyAnalytics = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get agency analytics error:', error);
+    log.error('Get agency analytics error', { error });
     res.status(500).json({
       message: 'Failed to fetch agency analytics',
       error: error.message
@@ -288,7 +291,7 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get admin analytics error:', error);
+    log.error('Get admin analytics error', { error });
     res.status(500).json({
       message: 'Failed to fetch admin analytics',
       error: error.message
@@ -473,7 +476,7 @@ export const getAdminFinancialAnalytics = async (req: AuthRequest, res: Response
       }
     });
   } catch (error: any) {
-    console.error('Get admin financial analytics error:', error);
+    log.error('Get admin financial analytics error', { error });
     res.status(500).json({
       message: 'Failed to fetch admin financial analytics',
       error: error.message
@@ -520,7 +523,7 @@ export const generateCommissionReport = async (req: AuthRequest, res: Response) 
       }
     });
   } catch (error: any) {
-    console.error('Generate commission report error:', error);
+    log.error('Generate commission report error', { error });
     res.status(500).json({
       message: 'Failed to generate commission report',
       error: error.message

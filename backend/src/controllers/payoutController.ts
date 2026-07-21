@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import EscrowService from '../services/EscrowService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('payoutController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -30,7 +33,7 @@ export const getOrganizerEarnings = async (req: AuthRequest, res: Response) => {
       earnings
     });
   } catch (error: any) {
-    console.error('Get organizer earnings error:', error);
+    log.error('Get organizer earnings error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get earnings' 
@@ -79,7 +82,7 @@ export const getPayoutHistory = async (req: AuthRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('Get payout history error:', error);
+    log.error('Get payout history error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get payout history' 
@@ -118,7 +121,7 @@ export const getPayoutDetails = async (req: AuthRequest, res: Response) => {
       payout
     });
   } catch (error: any) {
-    console.error('Get payout details error:', error);
+    log.error('Get payout details error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get payout details' 
@@ -160,7 +163,7 @@ export const getEscrowTransactions = async (req: AuthRequest, res: Response) => 
       transactions
     });
   } catch (error: any) {
-    console.error('Get escrow transactions error:', error);
+    log.error('Get escrow transactions error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get escrow transactions' 
@@ -199,7 +202,7 @@ export const requestPayout = async (req: AuthRequest, res: Response) => {
       payout
     });
   } catch (error: any) {
-    console.error('Request payout error:', error);
+    log.error('Request payout error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to request payout' 
@@ -228,7 +231,7 @@ export const getEarningsByEvent = async (req: AuthRequest, res: Response) => {
       earnings: transactions || []
     });
   } catch (error: any) {
-    console.error('Get earnings by event error:', error);
+    log.error('Get earnings by event error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get earnings breakdown' 

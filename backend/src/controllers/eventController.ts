@@ -6,6 +6,9 @@ import { User } from '../types/database';
 import { v2 as cloudinary } from 'cloudinary';
 import path from 'path';
 import fs from 'fs';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('eventController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -13,10 +16,10 @@ interface AuthRequest extends Request {
 
 export const createEvent = async (req: AuthRequest, res: Response) => {
   try {
-    console.log('Create event request received');
-    console.log('Request body:', req.body);
-    console.log('Request files:', req.files);
-    console.log('Content-Type:', req.headers['content-type']);
+    log.info('Create event request received');
+    log.info('Request body:', req.body);
+    log.info('Request files:', req.files);
+    log.info('Content-Type:', req.headers['content-type']);
 
     cloudinary.config({
       cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -67,7 +70,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
     const isFormData = req.headers['content-type']?.includes('multipart/form-data');
     
     if (isFormData) {
-      console.log('Processing FormData request');
+      log.info('Processing FormData request');
       
       let ticketTypes = [];
       let tags = [];
@@ -80,11 +83,11 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
           tags = JSON.parse(req.body.tags);
         }
       } catch (parseError) {
-        console.error('JSON parsing error:', parseError);
+        log.error('JSON parsing error', { error: parseError });
         return res.status(400).json({ message: 'Invalid JSON data in form' });
       }
 
-      console.log('Raw venue data from FormData:', {
+      log.info('Raw venue data from FormData:', {
         'venue[name]': req.body['venue[name]'],
         'venue[address]': req.body['venue[address]'],
         'venue[city]': req.body['venue[city]'],
@@ -116,7 +119,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
         };
       }
 
-      console.log('Parsed venue from FormData:', venue);
+      log.info('Parsed venue from FormData:', venue);
 
       const featuredFlag = ['true', '1', 'on', 'yes'].includes(String(req.body.featured).toLowerCase());
 
@@ -150,7 +153,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
         eventData.status = 'published';
       }
     } else {
-      console.log('Processing JSON request');
+      log.info('Processing JSON request');
 
       const ticketTypes = req.body.ticketTypes || [];
       const totalTickets = ticketTypes.reduce((sum: number, tt: any) => sum + (tt.quantity || 0), 0);
@@ -185,18 +188,18 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    console.log('Event data to create:', eventData);
+    log.info('Event data to create:', eventData);
 
     const event = await db.create('events', eventData, '*, organizer:organizer_id(first_name, last_name, email, agency_details)');
 
-    console.log('Event created successfully:', (event as any)?.id);
+    log.info('Event created successfully:', (event as any)?.id);
 
     res.status(201).json({
       success: true,
       event
     });
   } catch (error: any) {
-    console.error('Create event error:', error);
+    log.error('Create event error', { error });
     res.status(500).json({ 
       message: 'Server error',
       error: error.message,
@@ -278,7 +281,7 @@ export const getEvents = async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    console.error('Get events error:', error);
+    log.error('Get events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -296,7 +299,7 @@ export const getEvent = async (req: Request, res: Response) => {
       event
     });
   } catch (error) {
-    console.error('Get event error:', error);
+    log.error('Get event error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -344,7 +347,7 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
       event: updatedEvent
     });
   } catch (error) {
-    console.error('Update event error:', error);
+    log.error('Update event error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -379,7 +382,7 @@ export const updateEventStatus = async (req: AuthRequest, res: Response) => {
       event: updatedEvent
     });
   } catch (error) {
-    console.error('Update event status error:', error);
+    log.error('Update event status error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -404,7 +407,7 @@ export const deleteEvent = async (req: AuthRequest, res: Response) => {
       message: 'Event deleted successfully'
     });
   } catch (error) {
-    console.error('Delete event error:', error);
+    log.error('Delete event error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -425,7 +428,7 @@ export const approveEvent = async (req: Request, res: Response) => {
       event
     });
   } catch (error) {
-    console.error('Approve event error:', error);
+    log.error('Approve event error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -448,7 +451,7 @@ export const getFeaturedEvents = async (req: Request, res: Response) => {
       events
     });
   } catch (error) {
-    console.error('Get featured events error:', error);
+    log.error('Get featured events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -472,7 +475,7 @@ export const getTrendingEvents = async (req: Request, res: Response) => {
       events: sorted
     });
   } catch (error) {
-    console.error('Get trending events error:', error);
+    log.error('Get trending events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -496,7 +499,7 @@ export const getEventsByCategory = async (req: Request, res: Response) => {
       events
     });
   } catch (error) {
-    console.error('Get events by category error:', error);
+    log.error('Get events by category error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -530,7 +533,7 @@ export const getSimilarEvents = async (req: Request, res: Response) => {
       events: similarEvents || []
     });
   } catch (error) {
-    console.error('Get similar events error:', error);
+    log.error('Get similar events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -555,7 +558,7 @@ export const getEventReviews = async (req: Request, res: Response) => {
       ...mockReviews
     });
   } catch (error) {
-    console.error('Get event reviews error:', error);
+    log.error('Get event reviews error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -574,7 +577,7 @@ export const getUpcomingEvents = async (req: Request, res: Response) => {
 
     res.json({ success: true, events });
   } catch (error) {
-    console.error('Get upcoming events error:', error);
+    log.error('Get upcoming events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -594,7 +597,7 @@ export const getPastEvents = async (req: Request, res: Response) => {
 
     res.json({ success: true, events });
   } catch (error) {
-    console.error('Get past events error:', error);
+    log.error('Get past events error', { error });
     res.status(500).json({ message: 'Server error' });
   }
 };

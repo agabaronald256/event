@@ -18,6 +18,53 @@ if (apiBase) {
 axios.defaults.timeout = 10000;
 axios.defaults.withCredentials = true;
 
+// CSRF token management for mutating requests
+let csrfToken: string | null = null;
+let csrfFetching: Promise<string> | null = null;
+
+const fetchCsrfToken = async (): Promise<string> => {
+  if (csrfToken) return csrfToken;
+  if (csrfFetching) return csrfFetching;
+  csrfFetching = axios.get('/api/auth/csrf-token').then(res => {
+    csrfToken = res.data.csrfToken;
+    csrfFetching = null;
+    setTimeout(() => { csrfToken = null; }, 50 * 60 * 1000);
+    return csrfToken!;
+  }).catch(err => {
+    csrfFetching = null;
+    throw err;
+  });
+  return csrfFetching;
+};
+
+axios.interceptors.request.use(async config => {
+  if (config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase()) && !config.headers['X-CSRF-Token']) {
+    try {
+      const token = await fetchCsrfToken();
+      config.headers['X-CSRF-Token'] = token;
+    } catch {
+      // CSRF token fetch failed — request will likely 401
+    }
+  }
+  return config;
+});
+
+axios.interceptors.response.use(null, async error => {
+  if (error.response?.status === 403 && error.response?.data?.message?.includes('CSRF')) {
+    csrfToken = null;
+    const config = error.config;
+    if (config && !config._retry) {
+      config._retry = true;
+      try {
+        const token = await fetchCsrfToken();
+        config.headers['X-CSRF-Token'] = token;
+        return axios(config);
+      } catch { /* give up */ }
+    }
+  }
+  return Promise.reject(error);
+});
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

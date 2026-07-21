@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { User } from '../types/database';
 import SubscriptionService from '../services/SubscriptionService';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('subscriptionController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -44,7 +47,7 @@ export const createSubscription = async (req: AuthRequest, res: Response) => {
       subscription
     });
   } catch (error: any) {
-    console.error('Create subscription error:', error);
+    log.error('Create subscription error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to create subscription' 
@@ -74,7 +77,7 @@ export const getCurrentSubscription = async (req: AuthRequest, res: Response) =>
       subscription
     });
   } catch (error: any) {
-    console.error('Get current subscription error:', error);
+    log.error('Get current subscription error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get subscription' 
@@ -117,7 +120,7 @@ export const upgradePlan = async (req: AuthRequest, res: Response) => {
       subscription
     });
   } catch (error: any) {
-    console.error('Upgrade plan error:', error);
+    log.error('Upgrade plan error', { error });
     res.status(error.message.includes('No active subscription') ? 404 : 500).json({ 
       success: false, 
       message: error.message || 'Failed to upgrade plan' 
@@ -149,7 +152,7 @@ export const downgradePlan = async (req: AuthRequest, res: Response) => {
       subscription
     });
   } catch (error: any) {
-    console.error('Downgrade plan error:', error);
+    log.error('Downgrade plan error', { error });
     res.status(error.message.includes('No active subscription') ? 404 : 500).json({ 
       success: false, 
       message: error.message || 'Failed to downgrade plan' 
@@ -172,7 +175,7 @@ export const cancelSubscription = async (req: AuthRequest, res: Response) => {
       subscription
     });
   } catch (error: any) {
-    console.error('Cancel subscription error:', error);
+    log.error('Cancel subscription error', { error });
     res.status(error.message.includes('No active subscription') ? 404 : 500).json({ 
       success: false, 
       message: error.message || 'Failed to cancel subscription' 
@@ -201,7 +204,7 @@ export const checkPlanLimit = async (req: AuthRequest, res: Response) => {
       ...result
     });
   } catch (error: any) {
-    console.error('Check plan limit error:', error);
+    log.error('Check plan limit error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to check plan limit' 
@@ -218,7 +221,7 @@ export const getPlans = async (req: Request, res: Response) => {
       plans
     });
   } catch (error: any) {
-    console.error('Get plans error:', error);
+    log.error('Get plans error', { error });
     res.status(500).json({ 
       success: false, 
       message: error.message || 'Failed to get plans' 

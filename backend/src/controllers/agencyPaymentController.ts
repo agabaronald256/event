@@ -3,6 +3,9 @@ import axios from 'axios';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { sendEmail } from '../utils/sendEmail';
+import { getLogger } from '../utils/logger';
+
+const log = getLogger('agencyPaymentController.ts');
 
 interface AuthRequest extends Request {
   user?: User;
@@ -36,7 +39,7 @@ export const getSubscriptionPlans = async (req: Request, res: Response) => {
       plans: SUBSCRIPTION_PLANS
     });
   } catch (error: any) {
-    console.error('Get subscription plans error:', error);
+    log.error('Get subscription plans error', { error });
     res.status(500).json({
       message: 'Failed to fetch subscription plans',
       error: error.message
@@ -97,7 +100,7 @@ export const initiateAgencyPayment = async (req: AuthRequest, res: Response) => 
     });
 
   } catch (error: any) {
-    console.error('Initiate agency payment error:', error);
+    log.error('Initiate agency payment error', { error });
     res.status(500).json({
       message: 'Failed to initiate payment',
       error: error.message
@@ -137,7 +140,7 @@ export const handlePaymentCallback = async (req: AuthRequest, res: Response) => 
         return res.status(400).json({ message: 'Payment amount mismatch' });
       }
     } catch (verifyError: any) {
-      console.error('Payment verification error:', verifyError?.message || verifyError);
+      log.error('Payment verification error', { error: (verifyError as Error)?.message || verifyError });
       return res.status(400).json({ message: 'Payment verification failed' });
     }
     const user = await db.findById('users', userId || '');
@@ -208,7 +211,7 @@ export const handlePaymentCallback = async (req: AuthRequest, res: Response) => 
         html: emailContent
       });
     } catch (emailError) {
-      console.error('Failed to send approval email:', emailError);
+      log.error('Failed to send approval email', { error: emailError });
     }
 
     const updatedUser = await db.findById('users', userId || '');
@@ -227,7 +230,7 @@ export const handlePaymentCallback = async (req: AuthRequest, res: Response) => 
     });
 
   } catch (error: any) {
-    console.error('Handle payment callback error:', error);
+    log.error('Handle payment callback error', { error });
     res.status(500).json({
       message: 'Failed to process payment callback',
       error: error.message
@@ -265,7 +268,7 @@ export const getAgencySubscription = async (req: AuthRequest, res: Response) => 
     });
 
   } catch (error: any) {
-    console.error('Get agency subscription error:', error);
+    log.error('Get agency subscription error', { error });
     res.status(500).json({
       message: 'Failed to fetch subscription details',
       error: error.message
