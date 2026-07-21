@@ -1,0 +1,256 @@
+/**
+ * Spacing System
+ * 
+ * This file defines consistent spacing utilities for the Evince Events platform.
+ * All spacing follows the design system scale to ensure visual consistency.
+ * 
+ * Requirements: 6.1, 6.2
+ * Property 19: Sections use consistent spacing
+ * Property 20: Elements have minimum spacing
+ */
+
+/* Spacing Scale (from Tailwind config)
+ * 0: 0
+ * 1: 0.25rem (4px)
+ * 2: 0.5rem (8px)
+ * 3: 0.75rem (12px)
+ * 4: 1rem (16px)
+ * 5: 1.25rem (20px)
+ * 6: 1.5rem (24px)
+ * 8: 2rem (32px)
+ * 10: 2.5rem (40px)
+ * 12: 3rem (48px)
+ * 16: 4rem (64px)
+ * 20: 5rem (80px)
+ * 24: 6rem (96px)
+ */
+
+/* Section Spacing - Consistent vertical rhythm */
+
+.section {
+  padding-top: 6rem;        /* 96px - py-24 */
+  padding-bottom: 6rem;     /* 96px */
+}
+
+.section-sm {
+  padding-top: 4rem;        /* 64px - py-16 */
+  padding-bottom: 4rem;     /* 64px */
+}
+
+.section-lg {
+  padding-top: 8rem;        /* 128px - py-32 */
+  padding-bottom: 8rem;     /* 128px */
+}
+
+/* Container Spacing - Horizontal padding */
+
+.container-padding {
+  padding-left: 1rem;       /* 16px - px-4 */
+  padding-right: 1rem;      /* 16px */
+}
+
+@media (min-width: 640px) {
+  .container-padding {
+    padding-left: 1.5rem;   /* 24px - sm:px-6 */
+    padding-right: 1.5rem;  /* 24px */
+  }
+}
+
+@media (min-width: 1024px) {
+  .container-padding {
+    padding-left: 2rem;     /* 32px - lg:px-8 */
+    padding-right: 2rem;    /* 32px */
+  }
+}
+
+/* Card Spacing - Internal padding */
+
+.card-padding {
+  padding: 1.5rem;          /* 24px - p-6 */
+}
+
+.card-padding-sm {
+  padding: 1rem;            /* 16px - p-4 */
+}
+
+.card-padding-lg {
+  padding: 2rem;            /* 32px - p-8 */
+}
+
+/* Element Spacing - Minimum spacing between elements */
+
+/* 
+ * Minimum spacing: 0.5rem (8px)
+ * This prevents visual crowding and ensures adequate whitespace
+ */
+
+.stack > * + * {
+  margin-top: 0.5rem;       /* 8px minimum */
+}
+
+.stack-sm > * + * {
+  margin-top: 0.25rem;      /* 4px - tight spacing */
+}
+
+.stack-md > * + * {
+  margin-top: 1rem;         /* 16px - comfortable spacing */
+}
+
+.stack-lg > * + * {
+  margin-top: 1.5rem;       /* 24px - generous spacing */
+}
+
+.stack-xl > * + * {
+  margin-top: 2rem;         /* 32px - section spacing */
+}
+
+/* Inline Spacing - Horizontal gaps */
+
+.inline-stack {
+  display: flex;
+  gap: 0.5rem;              /* 8px minimum */
+}
+
+.inline-stack-sm {
+  display: flex;
+  gap: 0.25rem;             /* 4px */
+}
+
+.inline-stack-md {
+  display: flex;
+  gap: 1rem;                /* 16px */
+}
+
+.inline-stack-lg {
+  display: flex;
+  gap: 1.5rem;              /* 24px */
+}
+
+/* Form Spacing */
+
+.form-group {
+  margin-bottom: 1.5rem;    /* 24px between form fields */
+}
+
+.form-group-sm {
+  margin-bottom: 1rem;      /* 16px - compact forms */
+}
+
+.form-group-lg {
+  margin-bottom: 2rem;      /* 32px - spacious forms */
+}
+
+/* List Spacing */
+
+.list-spacing li {
+  margin-bottom: 0.75rem;   /* 12px between list items */
+}
+
+.list-spacing-sm li {
+  margin-bottom: 0.5rem;    /* 8px - compact lists */
+}
+
+.list-spacing-lg li {
+  margin-bottom: 1rem;      /* 16px - spacious lists */
+}
+
+/* Content Spacing - For article/blog content */
+
+.content-spacing h2 {
+  margin-top: 3rem;         /* 48px before h2 */
+  margin-bottom: 1rem;      /* 16px after h2 */
+}
+
+.content-spacing h3 {
+  margin-top: 2rem;         /* 32px before h3 */
+  margin-bottom: 0.75rem;   /* 12px after h3 */
+}
+
+.content-spacing p {
+  margin-bottom: 1rem;      /* 16px between paragraphs */
+}
+
+.content-spacing ul,
+.content-spacing ol {
+  margin-bottom: 1.5rem;    /* 24px after lists */
+}
+
+/* Button Group Spacing */
+
+.button-group {
+  display: flex;
+  gap: 1rem;                /* 16px between buttons */
+}
+
+.button-group-sm {
+  display: flex;
+  gap: 0.5rem;              /* 8px - compact */
+}
+
+.button-group-lg {
+  display: flex;
+  gap: 1.5rem;              /* 24px - spacious */
+}
+
+/* Responsive Spacing Adjustments */
+
+@media (max-width: 640px) {
+  .section {
+    padding-top: 4rem;      /* 64px on mobile */
+    padding-bottom: 4rem;   /* 64px */
+  }
+  
+  .card-padding {
+    padding: 1rem;          /* 16px on mobile */
+  }
+}
+
+/* Utility Classes for Common Patterns */
+
+.space-y-section {
+  margin-bottom: 6rem;      /* 96px - section separation */
+}
+
+.space-y-content {
+  margin-bottom: 2rem;      /* 32px - content separation */
+}
+
+.space-y-element {
+  margin-bottom: 1rem;      /* 16px - element separation */
+}
+
+/* Prevent Crowding - Minimum spacing enforcement */
+
+.min-spacing > * + * {
+  margin-top: 0.5rem;       /* 8px minimum between any elements */
+}
+
+/* Consistent Padding Patterns */
+
+.padding-section {
+  padding: 6rem 1rem;       /* Section padding */
+}
+
+@media (min-width: 640px) {
+  .padding-section {
+    padding: 6rem 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .padding-section {
+    padding: 6rem 2rem;
+  }
+}
+
+.padding-card {
+  padding: 1.5rem;          /* Card padding */
+}
+
+.padding-compact {
+  padding: 1rem;            /* Compact padding */
+}
+
+.padding-spacious {
+  padding: 2rem;            /* Spacious padding */
+}

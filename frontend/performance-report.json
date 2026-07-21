@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Home",
+    "url": "http://localhost:3000",
+    "error": "lighthouse is not a function"
+  },
+  {
+    "name": "Events",
+    "url": "http://localhost:3000/events",
+    "error": "lighthouse is not a function"
+  },
+  {
+    "name": "Dashboard",
+    "url": "http://localhost:3000/dashboard",
+    "error": "lighthouse is not a function"
+  }
+]

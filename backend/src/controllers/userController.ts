@@ -1,0 +1,175 @@
+import { Request, Response } from 'express';
+import { db } from '../utils/db';
+import { User } from '../types/database';
+
+interface AuthRequest extends Request {
+  user?: User;
+}
+
+export const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    const query: any = {};
+    
+    if (req.query.role) {
+      query.role = req.query.role;
+    }
+
+    if (req.query.search) {
+      const searchTerm = `%${req.query.search}%`;
+      query.$or = [
+        { first_name: searchTerm },
+        { last_name: searchTerm },
+        { email: searchTerm }
+      ];
+    }
+
+    const users = await db.find('users', query, {
+      sort: { column: 'created_at', ascending: false },
+      range: [skip, skip + limit - 1]
+    });
+
+    const total = await db.count('users', query);
+
+    res.json({
+      success: true,
+      users,
+      pagination: {
+        page,
+        pages: Math.ceil(total / limit),
+        total
+      }
+    });
+  } catch (error) {
+    console.error('Get all users error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getUser = async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await db.findById('users', req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (req.user?.id !== req.params.id && req.user?.role !== 'owner') {
+      return res.status(403).json({ message: 'Not authorized to view this profile' });
+    }
+
+    res.json({
+      success: true,
+      user
+    });
+  } catch (error) {
+    console.error('Get user error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const updateUser = async (req: AuthRequest, res: Response) => {
+  try {
+    const { firstName, lastName, phone, avatar, agencyDetails } = req.body;
+
+    if (req.user?.id !== req.params.id && req.user?.role !== 'owner') {
+      return res.status(403).json({ message: 'Not authorized to update this profile' });
+    }
+
+    const updateData: any = { first_name: firstName, last_name: lastName, phone, avatar };
+    
+    if (agencyDetails && req.user?.role === 'agency') {
+      updateData.agency_details = agencyDetails;
+    }
+
+    const user = await db.update('users', req.params.id, updateData);
+
+    res.json({
+      success: true,
+      user
+    });
+  } catch (error) {
+    console.error('Update user error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const deleteUser = async (req: Request, res: Response) => {
+  try {
+    const user = await db.findById('users', req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    await db.delete_('users', req.params.id);
+
+    res.json({
+      success: true,
+      message: 'User deleted successfully'
+    });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const approveAgency = async (req: Request, res: Response) => {
+  try {
+    const user = await db.findById('users', req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (user.role !== 'agency') {
+      return res.status(400).json({ message: 'User is not an agency' });
+    }
+
+    if (!user.agency_details) {
+      return res.status(400).json({ message: 'Agency details not found' });
+    }
+
+    const updatedAgencyDetails = {
+      ...(user.agency_details as any),
+      isApproved: true
+    };
+
+    await db.update('users', req.params.id, { agency_details: updatedAgencyDetails });
+
+    const updatedUser = await db.findById('users', req.params.id);
+
+    res.json({
+      success: true,
+      message: 'Agency approved successfully',
+      user: updatedUser
+    });
+  } catch (error) {
+    console.error('Approve agency error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const verifyUser = async (req: Request, res: Response) => {
+  try {
+    const user = await db.findById('users', req.params.id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    await db.update('users', req.params.id, { is_verified: true });
+
+    res.json({
+      success: true,
+      message: 'User verified successfully',
+      user: await db.findById('users', req.params.id)
+    });
+  } catch (error) {
+    console.error('Verify user error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
