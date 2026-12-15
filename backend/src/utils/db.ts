@@ -132,8 +132,11 @@ async function hydrate(client: Pool | PoolClient, table: string, rows: any[], se
   if (!relations.length || !rows.length) return rows;
   for (const relation of relations) {
     const ids = [...new Set(rows.map(row => row[relation.foreignKey]).filter(Boolean))];
+    const childSelection = relation.selection.trim() === '*' || /(?:^|,)\s*id\s*(?:,|$)/i.test(relation.selection)
+      ? relation.selection
+      : `id, ${relation.selection}`;
     const related = ids.length
-      ? await db.find(relation.table, { id: ids }, { select: relation.selection })
+      ? await db.find(relation.table, { id: ids }, { select: childSelection })
       : [];
     const byId = new Map(related.map((row: any) => [row.id, row]));
     for (const row of rows) row[relation.alias] = byId.get(row[relation.foreignKey]) || null;

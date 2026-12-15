@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import axios from 'axios';
+import jsQR from 'jsqr';
 import { 
   FiCamera, 
   FiCheck, 
@@ -49,7 +50,8 @@ const QRScanner: React.FC = () => {
   const [scanHistory, setScanHistory] = useState<ScanResult[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const queryClient = useQueryClient();
+  const scanInFlightRef = useRef(false);
+  const lastScannedCodeRef = useRef<string | null>(null);
 
   // Fetch event stats
   const { data: stats, refetch: refetchStats } = useQuery<EventStats>({
@@ -72,6 +74,7 @@ const QRScanner: React.FC = () => {
       return response.data;
     },
     onSuccess: (data) => {
+      scanInFlightRef.current = false;
       setScanResult(data);
       setScanHistory(prev => [data, ...prev.slice(0, 9)]); // Keep last 10 scans
       refetchStats();
@@ -82,6 +85,7 @@ const QRScanner: React.FC = () => {
       }, 3000);
     },
     onError: (error: any) => {
+      scanInFlightRef.current = false;
       setScanResult({
         success: false,
         message: error.response?.data?.message || 'Scan failed',
@@ -90,6 +94,7 @@ const QRScanner: React.FC = () => {
         
         setTimeout(() => {
           setScanResult(null);
+          lastScannedCodeRef.current = null;
         }, 3000);
       }
     }
@@ -104,6 +109,8 @@ const QRScanner: React.FC = () => {
       
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+        lastScannedCodeRef.current = null;
         setIsScanning(true);
       }
     } catch (error) {
@@ -130,7 +137,7 @@ const QRScanner: React.FC = () => {
     const canvas = canvasRef.current;
     const context = canvas.getContext('2d');
 
-    if (!context) return;
+    if (!context || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) return;
 
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -138,35 +145,24 @@ const QRScanner: React.FC = () => {
 
     try {
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-      // Here you would use a QR code library like jsQR
-      // For now, we'll simulate QR code detection
-      
-      // Simulate QR code detection (replace with actual QR code library)
-      const simulatedQRData = generateSimulatedQRData();
-      if (simulatedQRData) {
-        scanTicketMutation.mutate(simulatedQRData);
+      const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth',
+      })?.data.trim();
+      if (decoded && !scanInFlightRef.current && decoded !== lastScannedCodeRef.current) {
+        scanInFlightRef.current = true;
+        lastScannedCodeRef.current = decoded;
+        scanTicketMutation.mutate(decoded);
       }
     } catch (error) {
       console.error('QR scan error:', error);
     }
   };
 
-  // Simulate QR data for demo (replace with actual QR library)
-  const generateSimulatedQRData = (): string | null => {
-    // This is just for demo - replace with actual QR code detection
-    if (Math.random() > 0.7) { // 30% chance of "detecting" a QR code
-      return JSON.stringify({
-        eventId: eventId,
-        ticketId: `ticket_${Date.now()}`,
-        timestamp: Date.now()
-      });
-    }
-    return null;
-  };
-
   // Manual code entry
   const handleManualScan = () => {
     if (manualCode.trim()) {
+      scanInFlightRef.current = true;
+      lastScannedCodeRef.current = manualCode.trim();
       scanTicketMutation.mutate(manualCode.trim());
       setManualCode('');
     }

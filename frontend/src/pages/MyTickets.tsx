@@ -35,15 +35,22 @@ const MyTickets: React.FC = () => {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      setActionMessage('We could not download this ticket. Please try again.');
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (error: any) {
+      let message = error.response?.data?.message || error.response?.data?.error || error.message;
+      if (error.response?.data instanceof Blob) {
+        try {
+          const responseBody = JSON.parse(await error.response.data.text());
+          message = responseBody.message || responseBody.error || message;
+        } catch { /* keep the original request error */ }
+      }
+      setActionMessage(message || 'We could not download this ticket. Please try again.');
     } finally {
       setDownloadingTicket(null);
     }
   };
 
-  const shareTicket = async (ticket: any) => {
+  const shareTicket = (ticket: any) => {
     const event = ticket.event;
     const details = [
       event.title,
@@ -51,25 +58,33 @@ const MyTickets: React.FC = () => {
       event.venue.name,
       event.venue.city,
     ].filter(Boolean).join(' · ');
-    const shareData = {
-      title: `My ticket for ${event.title}`,
-      text: `${details}\nTicket managed with Evince Events.`,
-      url: event._id ? `${window.location.origin}/events/${event._id}` : window.location.href,
-    };
-
-    setActionMessage('');
+    const eventUrl = event._id ? `${window.location.origin}/events/${event._id}` : `${window.location.origin}/events`;
+    const text = `${details}\nTicket managed with Evince Events.\n${eventUrl}`;
+    let copied = false;
     try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
-        setActionMessage('Event and ticket details copied to your clipboard.');
-      } else {
-        setActionMessage('Sharing is not supported by this browser.');
-      }
-    } catch (error: any) {
-      if (error?.name !== 'AbortError') setActionMessage('We could not share this ticket. Please try again.');
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      copied = document.execCommand('copy');
+      textarea.remove();
+    } catch { /* try the async clipboard API below */ }
+
+    if (copied) {
+      setActionMessage('Event details copied. Paste them into WhatsApp or another app to share.');
+      return;
     }
+    if (navigator.clipboard?.writeText) {
+      setActionMessage('Copying event details…');
+      void navigator.clipboard.writeText(text)
+        .then(() => setActionMessage('Event details copied. Paste them into WhatsApp or another app to share.'))
+        .catch(() => setActionMessage('Could not copy the share details. Check clipboard access and try again.'));
+      return;
+    }
+    setActionMessage('Could not copy the share details. Check clipboard access and try again.');
   };
 
   const { data: tickets, isLoading } = useQuery({
@@ -322,9 +337,9 @@ const MyTickets: React.FC = () => {
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {Array.from({ length: ticket.quantity }, (_, i) => (
                           <div key={i} className="text-center p-4 bg-gray-50 rounded-lg">
-                            <div className="w-24 h-24 bg-white border-2 border-gray-300 rounded-lg mx-auto mb-2 flex items-center justify-center overflow-hidden">
+                            <div className="w-64 h-64 max-w-full bg-white border-2 border-gray-200 rounded-2xl mx-auto mb-3 p-3 flex items-center justify-center overflow-hidden shadow-sm">
                               {ticket.qrCode ? (
-                                <img src={ticket.qrCode} alt={`QR code for ${event.title}`} className="w-full h-full object-contain" />
+                                <img src={ticket.qrCode} alt={`QR code for ${event.title}`} className="w-full h-full object-contain [image-rendering:pixelated]" />
                               ) : (
                                 <span className="px-2 text-xs text-gray-500">QR unavailable</span>
                               )}
