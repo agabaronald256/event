@@ -48,3 +48,9 @@ The seed is safe to rerun, uses remote Unsplash event photos, and refuses produc
 Build with `npm run build` and start with `npm start`. Run `npm run db:migrate` once as a controlled deployment step before the API starts using a new schema. Do not put migrations in each web process's startup command.
 
 The migrations create schema only. They do not copy Supabase data or seed demo users. Read [PostgreSQL setup](../docs/POSTGRES_SETUP.md) before switching an existing deployment.
+
+### Optional production showcase events
+
+For a new Coolify database that should display the image-backed showcase catalog, use a one-time controlled seed deployment. Set `SEED_DEMO_EVENTS=true`, `OWNER_EMAIL`, and a unique `OWNER_PASSWORD` of at least 8 characters in Coolify. The API creates the owner only if none exists, then seeds two published showcase events for each category. The seed is idempotent and only permits the production PostgreSQL service host `postgres`. After the first successful deployment, remove the three variables and redeploy; the owner and events remain in PostgreSQL.
+
+These are sample listings. Review their dates, venues, prices, and image rights before treating them as real ticketed events.

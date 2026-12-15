@@ -71,17 +71,23 @@ const categorySets = [
   ] },
 ];
 
-function ensureLocalDatabase() {
+function ensureAllowedDatabase() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-  if (process.env.NODE_ENV === 'production') throw new Error('Demo events can only be seeded outside production.');
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (isProduction && process.env.ALLOW_PRODUCTION_DEMO_SEED !== 'true') {
+    throw new Error('Production demo seeding requires ALLOW_PRODUCTION_DEMO_SEED=true.');
+  }
   const host = new URL(process.env.DATABASE_URL).hostname;
+  if (isProduction && host !== 'postgres') {
+    throw new Error(`Refusing production seed for unexpected database host: ${host}`);
+  }
   if (!['localhost', '127.0.0.1', '::1', 'postgres'].includes(host)) {
     throw new Error(`Refusing to seed non-local database host: ${host}`);
   }
 }
 
 async function main() {
-  ensureLocalDatabase();
+  ensureAllowedDatabase();
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2, connectionTimeoutMillis: 10000 });
   const client = await pool.connect();
   let inserted = 0;

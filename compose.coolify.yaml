@@ -44,6 +44,22 @@ services:
       FROM_NAME: ${FROM_NAME:-Evince Events}
       FROM_EMAIL: ${FROM_EMAIL:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # One-time initialization. Set SEED_DEMO_EVENTS=true and OWNER_EMAIL/
+      # OWNER_PASSWORD for the initial seed deployment, then remove those vars.
+      SEED_DEMO_EVENTS: ${SEED_DEMO_EVENTS:-false}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - >-
+        node scripts/migrate.js &&
+        if [ "$${SEED_DEMO_EVENTS:-false}" = "true" ]; then
+          node dist/scripts/setup.js &&
+          ALLOW_PRODUCTION_DEMO_SEED=true node scripts/seed-demo-events.js;
+        fi &&
+        unset OWNER_EMAIL OWNER_PASSWORD SEED_DEMO_EVENTS &&
+        node dist/server.js
     volumes:
       - evince-production-uploads:/app/uploads
       - evince-production-logs:/app/logs
