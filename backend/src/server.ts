@@ -46,6 +46,7 @@ const defaultOrigins = [
   'http://localhost:3001',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:3001',
+  'https://events.netivon.com',
   'https://evince-event.vercel.app',
 ];
 const frontendOrigin = process.env.FRONTEND_URL ? normalizeOrigin(process.env.FRONTEND_URL) : null;
