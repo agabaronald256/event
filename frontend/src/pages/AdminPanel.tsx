@@ -113,9 +113,9 @@ const AdminPanel: React.FC = () => {
   });
 
   // Fetch financial analytics data
-  const { data: financialData, isLoading: financialLoading } = useQuery({
+  const { data: financialData, isLoading: financialLoading, isError: financialError, refetch: refetchFinancial } = useQuery({
     queryKey: ['adminFinancialAnalytics'],
-    queryFn: () => axios.get('/api/analytics/admin/financial').then(res => res.data).catch(() => null),
+    queryFn: () => axios.get('/api/analytics/admin/financial').then(res => res.data),
     enabled: activeTab === 'financial'
   });
 
@@ -800,6 +800,18 @@ const AdminPanel: React.FC = () => {
                   <div className="flex justify-center">
                     <LoadingSpinner size="lg" />
                   </div>
+                ) : financialError ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-6 py-8 text-center">
+                    <p className="font-medium text-amber-950">Financial data couldn’t be loaded.</p>
+                    <p className="mt-2 text-sm text-amber-800">Please try again. If this continues, check the API logs.</p>
+                    <button
+                      type="button"
+                      onClick={() => refetchFinancial()}
+                      className="mt-4 rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800"
+                    >
+                      Try again
+                    </button>
+                  </div>
                 ) : financialData ? (
                   <div className="space-y-6">
                     {/* Financial Summary Cards */}
@@ -1138,7 +1150,8 @@ const AdminPanel: React.FC = () => {
                   </div>
                 ) : (
                   <div className="text-center py-12">
-                    <p className="text-gray-500">No financial data available</p>
+                    <p className="text-gray-500">No financial data available yet</p>
+                    <p className="mt-2 text-sm text-gray-400">Summary figures will appear after ticket payments and payouts are recorded.</p>
                   </div>
                 )}
               </div>

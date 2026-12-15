@@ -33,6 +33,7 @@ const RELATIONS: Record<string, Record<string, string>> = {
   audit_logs: { user_id: 'users' },
   team_members: { user_id: 'users', event_id: 'events' },
   subscriptions: { user_id: 'users' },
+  commission_reports: { generated_by: 'users' },
 };
 
 const SET_RETURNING_RPCS = new Set([

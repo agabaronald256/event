@@ -409,7 +409,7 @@ export const getAdminFinancialAnalytics = async (req: AuthRequest, res: Response
     const recentReports = await db.find('commission_reports', {}, {
       sort: { column: 'generated_at', ascending: false },
       range: [0, 4],
-      select: '*, generated_by(id, first_name, last_name)'
+      select: '*, generated_by:generated_by(id, first_name, last_name)'
     });
     
     const topOrganizers = await db.rpc('top_organizers_by_revenue', { p_limit: 10 });
