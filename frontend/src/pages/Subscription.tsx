@@ -118,26 +118,9 @@ const Subscription: React.FC = () => {
 
   const handleUpgrade = async () => {
     if (!selectedPlan) return;
-
-    try {
-      setProcessing(true);
-      setError(null);
-      const response = await axios.post('/api/subscriptions/upgrade', { newPlan: selectedPlan, billingCycle });
-      const data = response.data;
-
-      if (data.success) {
-        setShowUpgradeModal(false);
-        await fetchSubscriptionData();
-        alert('Plan upgraded successfully!');
-      } else {
-        setError(data.message || 'Failed to upgrade plan');
-      }
-    } catch (error) {
-      console.error('Error upgrading plan:', error);
-      setError('Failed to upgrade plan');
-    } finally {
-      setProcessing(false);
-    }
+    setError(null);
+    setShowUpgradeModal(false);
+    navigate(`/agency/payment?plan=${encodeURIComponent(selectedPlan)}&billingCycle=${billingCycle}`);
   };
 
   const handleDowngrade = async () => {

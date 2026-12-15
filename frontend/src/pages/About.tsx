@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { FiGlobe, FiUsers, FiHeart, FiTrendingUp, FiAward, FiTarget } from 'react-icons/fi';
 
 const About: React.FC = () => {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
@@ -10,10 +12,10 @@ const About: React.FC = () => {
         <div className="absolute inset-0 bg-black bg-opacity-20"></div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-6xl font-bold mb-6">
-            Made in Uganda for the World
+            {t('aboutHeroTitle')}
           </h1>
           <p className="text-xl md:text-2xl text-orange-100 max-w-3xl mx-auto leading-relaxed">
-            We're building the future of event ticketing, starting from the heart of Africa and expanding globally.
+            {t('aboutHeroSubtitle')}
           </p>
         </div>
       </section>
@@ -24,23 +26,17 @@ const About: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
-                Our Story
+                {t('ourStory')}
               </h2>
               <div className="space-y-4 text-lg text-gray-700 leading-relaxed">
                 <p>
-                  Evince Events was born from a simple observation: Uganda has incredible events, 
-                  but the ticketing experience was stuck in the past. Long queues, paper tickets, 
-                  and uncertainty about event details were the norm.
+                  {t('aboutStoryOne')}
                 </p>
                 <p>
-                  We envisioned a world where discovering and attending events would be as easy 
-                  as ordering food online. Where event organizers could focus on creating amazing 
-                  experiences instead of managing ticket sales manually.
+                  {t('aboutStoryTwo')}
                 </p>
                 <p>
-                  Starting in Kampala, we're building the most advanced event ticketing platform 
-                  in Africa, with the vision to expand globally and showcase African innovation 
-                  to the world.
+                  {t('aboutStoryThree')}
                 </p>
               </div>
             </div>
@@ -55,7 +51,7 @@ const About: React.FC = () => {
               <div className="absolute -bottom-6 -right-6 bg-white p-6 rounded-lg shadow-xl">
                 <div className="text-center">
                   <div className="text-3xl font-bold text-orange-600">50K+</div>
-                  <div className="text-sm text-gray-600">Events Powered</div>
+                  <div className="text-sm text-gray-600">{t('eventsPowered')}</div>
                 </div>
               </div>
             </div>
@@ -68,10 +64,10 @@ const About: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Our Mission & Vision
+              {t('ourMissionVision')}
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Driving the digital transformation of Africa's events industry
+              {t('missionVisionSubtitle')}
             </p>
           </div>
 
@@ -80,12 +76,9 @@ const About: React.FC = () => {
               <div className="w-16 h-16 bg-orange-100 rounded-lg flex items-center justify-center mb-6">
                 <FiTarget className="w-8 h-8 text-orange-600" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Our Mission</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">{t('ourMission')}</h3>
               <p className="text-gray-700 leading-relaxed">
-                To democratize event access across Africa by providing world-class ticketing 
-                technology that empowers organizers and delights attendees. We believe every 
-                event, from village festivals to international conferences, deserves professional 
-                ticketing solutions.
+                {t('missionCopy')}
               </p>
             </div>
 
@@ -93,12 +86,9 @@ const About: React.FC = () => {
               <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center mb-6">
                 <FiGlobe className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Our Vision</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">{t('ourVision')}</h3>
               <p className="text-gray-700 leading-relaxed">
-                To become the leading global events platform that originated from Africa, 
-                showcasing African innovation and connecting cultures worldwide. We envision 
-                a future where African events are as accessible globally as any other major 
-                cultural experience.
+                {t('visionCopy')}
               </p>
             </div>
           </div>

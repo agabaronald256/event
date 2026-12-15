@@ -44,7 +44,7 @@ export const register = async (req: Request, res: Response) => {
          VALUES ($1, $2, $3, $4, false, $5::jsonb)
          RETURNING id, first_name, last_name, email, role, is_verified, agency_details, phone, avatar, created_at, updated_at`,
         [firstName.trim(), lastName.trim(), email, role, role === 'agency'
-          ? JSON.stringify({ ...(agencyDetails || {}), isApproved: false })
+          ? JSON.stringify({ ...(agencyDetails || {}), isApproved: true, paymentStatus: 'completed', subscriptionPlan: 'basic' })
           : JSON.stringify({})],
       );
       const created = inserted.rows[0];

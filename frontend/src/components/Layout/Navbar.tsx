@@ -46,7 +46,7 @@ const Navbar: React.FC = () => {
 
         <div className="hidden items-center gap-1 lg:flex">
           <Link to="/events" className={navLinkClass}>{t('findEvents')}</Link>
-          <Link to="/about" className={navLinkClass}>About</Link>
+          <Link to="/about" className={navLinkClass}>{t('about')}</Link>
           {user?.role === 'agency' && <Link to="/create-event" className={navLinkClass}>{t('createEvents')}</Link>}
         </div>
 
@@ -107,7 +107,7 @@ const Navbar: React.FC = () => {
         <div className="border-t border-neutral-200 bg-white px-4 pb-5 pt-3 shadow-lg md:hidden">
           <div className="mx-auto grid max-w-7xl gap-1">
             <Link to="/events" className={mobileLinkClass} onClick={closeMenus}>{t('findEvents')}</Link>
-            <Link to="/about" className={mobileLinkClass} onClick={closeMenus}>About</Link>
+            <Link to="/about" className={mobileLinkClass} onClick={closeMenus}>{t('about')}</Link>
             {user ? <>
               <div className="my-2 border-t border-neutral-200" />
               <div className="rounded-xl bg-neutral-50 px-4 py-3">

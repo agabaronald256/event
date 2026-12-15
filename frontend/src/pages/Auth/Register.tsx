@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { FiMail, FiUser } from 'react-icons/fi';
 import AuthLayout from '../../components/Layout/AuthLayout';
@@ -28,13 +28,17 @@ interface RegisterForm {
 }
 
 const Register: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const rawPlan = searchParams.get('plan');
+  const selectedPlan = rawPlan === 'starter' || rawPlan === 'professional' || rawPlan === 'enterprise' ? rawPlan : null;
+  const selectedBillingCycle = searchParams.get('billingCycle') === 'yearly' ? 'yearly' : 'monthly';
   const [formData, setFormData] = useState<RegisterForm>({
     firstName: '',
     lastName: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: '',
+    role: selectedPlan ? 'agency' : '',
     agencyDetails: {
       companyName: '',
       businessRegistration: '',
@@ -128,6 +132,10 @@ const Register: React.FC = () => {
       if (error) newErrors[key] = error;
     });
 
+    if (selectedPlan && formData.role !== 'agency') {
+      newErrors.role = 'Organizer plans require an organizer account';
+    }
+
     // Agency details if role is agency
     if (formData.role === 'agency') {
       (['companyName', 'businessRegistration', 'address'] as const).forEach(key => {
@@ -156,8 +164,8 @@ const Register: React.FC = () => {
       await registerUser(userData as any);
       
       // Redirect agencies to payment page for instant approval
-      if (formData.role === 'agency') {
-        navigate('/agency/payment');
+      if (formData.role === 'agency' && selectedPlan && selectedPlan !== 'starter') {
+        navigate(`/agency/payment?plan=${selectedPlan}&billingCycle=${selectedBillingCycle}`);
       } else {
         navigate('/dashboard');
       }
@@ -183,6 +191,11 @@ const Register: React.FC = () => {
           href: '/login',
         }}
       >
+        {selectedPlan && (
+          <div className="mb-5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900">
+            Creating an organizer account for the <strong className="capitalize">{selectedPlan}</strong> plan ({selectedBillingCycle} billing).
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Account Type Selector */}
           <AccountTypeSelector

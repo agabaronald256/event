@@ -34,6 +34,13 @@ export const createSubscription = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    if (plan !== 'starter') {
+      return res.status(409).json({
+        success: false,
+        message: 'Paid plans must be activated through verified Flutterwave checkout.'
+      });
+    }
+
     const subscription = await subscriptionService.createSubscription(
       userId,
       plan,
@@ -86,46 +93,11 @@ export const getCurrentSubscription = async (req: AuthRequest, res: Response) =>
 };
 
 export const upgradePlan = async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ success: false, message: 'Unauthorized' });
-    }
-
-    const { newPlan, billingCycle } = req.body;
-
-    if (!['professional', 'enterprise'].includes(newPlan)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Invalid plan. Can only upgrade to professional or enterprise' 
-      });
-    }
-
-    if (!['monthly', 'yearly'].includes(billingCycle)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Invalid billing cycle. Must be monthly or yearly' 
-      });
-    }
-
-    const subscription = await subscriptionService.upgradePlan(
-      userId,
-      newPlan,
-      billingCycle
-    );
-
-    res.json({
-      success: true,
-      message: 'Plan upgraded successfully',
-      subscription
-    });
-  } catch (error: any) {
-    log.error('Upgrade plan error', { error });
-    res.status(error.message.includes('No active subscription') ? 404 : 500).json({ 
-      success: false, 
-      message: error.message || 'Failed to upgrade plan' 
-    });
-  }
+  if (!req.user?.id) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  return res.status(409).json({
+    success: false,
+    message: 'Paid plans must be activated through verified Flutterwave checkout.'
+  });
 };
 
 export const downgradePlan = async (req: AuthRequest, res: Response) => {

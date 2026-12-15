@@ -275,6 +275,7 @@ export interface Subscription {
     previousPlan?: string;
     upgradeDate?: string;
     downgradeDate?: string;
+    [key: string]: any;
   } | null;
   created_at: string;
   updated_at: string;

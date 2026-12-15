@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   FiCheck, FiX, FiStar, FiUsers, FiTrendingUp, FiShield,
   FiCreditCard, FiBarChart, FiMail, FiPhone, FiGlobe,
@@ -7,11 +7,22 @@ import {
 } from 'react-icons/fi';
 import { formatUsingSelectedCurrency } from '../utils/format';
 import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
+import { useAuth } from '../contexts/AuthContext';
 
 const Pricing: React.FC = () => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const currency = useSelectedCurrency();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const choosePlan = (plan: string) => {
+    const query = new URLSearchParams({ plan, billingCycle }).toString();
+    if (user?.role === 'agency') {
+      navigate(`/agency/payment?${query}`);
+      return;
+    }
+    navigate(`/register?${query}`);
+  };
 
   const plans = [
     {
@@ -236,7 +247,7 @@ const Pricing: React.FC = () => {
                   plan.popular 
                     ? 'z-10 border-primary-400 ring-4 ring-primary-500/10 md:-translate-y-2'
                     : 'border-neutral-200 hover:border-neutral-300'
-                } ${selectedPlan === plan.id ? 'ring-4 ring-primary-500/20' : ''}`}
+                }`}
               >
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
@@ -267,14 +278,15 @@ const Pricing: React.FC = () => {
                     </div>
 
                     <button
-                      onClick={() => setSelectedPlan(plan.id)}
+                      type="button"
+                      onClick={() => choosePlan(plan.id)}
                       className={`w-full rounded-xl px-6 py-3.5 font-bold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-200 ${
                         plan.popular
                           ? 'bg-orange-600 hover:bg-orange-700 text-white'
                           : 'bg-gray-100 hover:bg-gray-200 text-gray-900'
                       }`}
                     >
-                      {plan.price[billingCycle] === 0 ? 'Get Started Free' : 'Start Free Trial'}
+                      {plan.price[billingCycle] === 0 ? 'Get Started Free' : 'Choose Plan'}
                     </button>
                   </div>
 
@@ -478,7 +490,7 @@ const Pricing: React.FC = () => {
               to="/register"
               className="bg-white text-orange-600 px-8 py-4 rounded-lg font-semibold hover:bg-orange-50 transition-colors flex items-center justify-center"
             >
-              Start Free Trial
+              Start with the free Starter plan
               <FiArrowRight className="ml-2 w-5 h-5" />
             </Link>
             <Link

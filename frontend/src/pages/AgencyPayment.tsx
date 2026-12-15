@@ -1,274 +1,130 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { formatUsingSelectedCurrency } from '../utils/format';
-import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
-import {
-  FiCheck,
-  FiStar,
-  FiCreditCard,
-  FiShield,
-  FiTrendingUp,
-  FiUsers,
-  FiBarChart,
-  FiHeadphones
-} from 'react-icons/fi';
+import { FiCheck, FiCreditCard, FiShield, FiStar } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import toast from 'react-hot-toast';
 
+type PlanId = 'starter' | 'professional' | 'enterprise';
+type BillingCycle = 'monthly' | 'yearly';
+
 interface SubscriptionPlan {
+  id: PlanId;
   name: string;
   price: number;
-  features: string[];
-  duration: number;
+  monthlyFee: number;
+  yearlyFee: number;
+  commissionRate: number;
+  maxTicketsPerEvent: number | null;
+  featureList: string[];
 }
 
-interface SubscriptionPlans {
-  basic: SubscriptionPlan;
-  premium: SubscriptionPlan;
-  enterprise: SubscriptionPlan;
-}
+type SubscriptionPlans = Record<PlanId, SubscriptionPlan>;
+
+const formatUGX = (amount: number) => new Intl.NumberFormat('en-UG', {
+  style: 'currency', currency: 'UGX', maximumFractionDigits: 0
+}).format(amount);
 
 const AgencyPayment: React.FC = () => {
-  const currency = useSelectedCurrency();
-  const [selectedPlan, setSelectedPlan] = useState<string>('basic');
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const requestedPlan = searchParams.get('plan');
+  const requestedCycle = searchParams.get('billingCycle');
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(
+    requestedPlan === 'professional' || requestedPlan === 'enterprise' ? requestedPlan : 'starter'
+  );
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>(requestedCycle === 'yearly' ? 'yearly' : 'monthly');
 
-  // Fetch subscription plans
-  const { data: plansData, isLoading } = useQuery<{ plans: SubscriptionPlans }>({
-    queryKey: ['subscriptionPlans'],
-    queryFn: async () => {
-      const response = await axios.get('/api/agency/plans');
-      return response.data;
-    }
+  const { data: plansData, isLoading, isError } = useQuery<{ plans: SubscriptionPlans }>({
+    queryKey: ['organizerSubscriptionPlans'],
+    queryFn: async () => (await axios.get('/api/agency/plans')).data
   });
 
-  // Initiate payment mutation
   const initiatePaymentMutation = useMutation({
-    mutationFn: async (plan: string) => {
-      const response = await axios.post(
-        '/api/agency/initiate',
-        { plan }
-      );
-      return response.data;
+    mutationFn: async () => (await axios.post('/api/agency/initiate', { plan: selectedPlan, billingCycle })).data,
+    onSuccess: data => {
+      if (!data.paymentUrl) {
+        toast.error('The payment provider did not return a checkout link.');
+        return;
+      }
+      window.location.assign(data.paymentUrl);
     },
-    onSuccess: (data) => {
-      toast.success('Payment initiated successfully!');
-      // In a real implementation, redirect to Flutterwave
-      window.location.href = data.paymentUrl;
-    },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Payment initiation failed');
-    }
+    onError: (error: any) => toast.error(error.response?.data?.message || 'Could not start secure checkout. Please try again.')
   });
 
-  const handlePayment = () => {
-    initiatePaymentMutation.mutate(selectedPlan);
-  };
-
-  if (isLoading) {
-    return <LoadingSpinner />;
+  if (isLoading) return <LoadingSpinner />;
+  if (isError || !plansData?.plans) {
+    return <div className="mx-auto my-16 max-w-xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-red-800">We couldn’t load the current plans. Please refresh and try again.</div>;
   }
 
-  const plans = plansData?.plans;
+  const plans = plansData.plans;
+  const chosenPlan = plans[selectedPlan];
+  const amount = billingCycle === 'yearly' ? chosenPlan.yearlyFee : chosenPlan.monthlyFee;
+
+  const continueWithPlan = () => {
+    if (selectedPlan === 'starter') {
+      navigate('/dashboard');
+      return;
+    }
+    initiatePaymentMutation.mutate();
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Choose Your Agency Plan
-          </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Select a subscription plan to activate your agency account and start creating events immediately after payment confirmation.
-          </p>
+    <div className="min-h-screen bg-neutral-50 py-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">Organizer plans</p>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl">Choose the plan for your events</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-neutral-600">Plan limits and ticket fees match the rules applied by the platform.</p>
         </div>
 
-        {/* Benefits Section */}
-        <div className="bg-gradient-to-r from-orange-500 to-red-500 rounded-lg p-8 text-white mb-12">
-          <h2 className="text-2xl font-bold mb-6 text-center">Why Choose Evince Events?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center">
-              <FiTrendingUp className="w-8 h-8 mx-auto mb-3" />
-              <h3 className="font-semibold mb-2">Low Fees</h3>
-              <p className="text-orange-100 text-sm">Only 5% platform fee vs 10-15% competitors</p>
-            </div>
-            <div className="text-center">
-              <FiShield className="w-8 h-8 mx-auto mb-3" />
-              <h3 className="font-semibold mb-2">Instant Approval</h3>
-              <p className="text-orange-100 text-sm">Auto-approved after payment confirmation</p>
-            </div>
-            <div className="text-center">
-              <FiUsers className="w-8 h-8 mx-auto mb-3" />
-              <h3 className="font-semibold mb-2">Local Market</h3>
-              <p className="text-orange-100 text-sm">Access to Ugandan event-goers</p>
-            </div>
-            <div className="text-center">
-              <FiBarChart className="w-8 h-8 mx-auto mb-3" />
-              <h3 className="font-semibold mb-2">Pro Tools</h3>
-              <p className="text-orange-100 text-sm">Advanced analytics & QR scanning</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Pricing Plans */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {plans && Object.entries(plans).map(([planKey, plan]) => (
-            <div
-              key={planKey}
-              className={`relative bg-white rounded-lg shadow-lg border-2 transition-all duration-200 ${selectedPlan === planKey
-                ? 'border-orange-500 transform scale-105'
-                : 'border-gray-200 hover:border-orange-300'
-                }`}
-            >
-              {planKey === 'premium' && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <span className="bg-orange-500 text-white px-4 py-1 rounded-full text-sm font-medium flex items-center">
-                    <FiStar className="w-4 h-4 mr-1" />
-                    Most Popular
-                  </span>
-                </div>
-              )}
-
-              <div className="p-8">
-                <div className="text-center mb-6">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
-                  <div className="text-4xl font-bold text-orange-600 mb-2">
-                    {formatUsingSelectedCurrency(plan.price, {}, currency)}
-                  </div>
-                  <p className="text-gray-600">per month</p>
-                </div>
-
-                <ul className="space-y-4 mb-8">
-                  {plan.features.map((feature: string, index: number) => (
-                    <li key={index} className="flex items-start">
-                      <FiCheck className="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-700">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <button
-                  onClick={() => setSelectedPlan(planKey)}
-                  className={`w-full py-3 px-4 rounded-lg font-medium transition-colors ${selectedPlan === planKey
-                    ? 'bg-orange-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                  {selectedPlan === planKey ? 'Selected' : 'Select Plan'}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Payment Section */}
-        <div className="bg-white rounded-lg shadow-lg p-8 max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
-            Complete Your Payment
-          </h2>
-
-          {plans && (
-            <div className="bg-gray-50 rounded-lg p-6 mb-6">
-              <h3 className="font-semibold text-gray-900 mb-2">Selected Plan:</h3>
-              <div className="flex justify-between items-center">
-                <span className="text-lg text-gray-700">
-                  {plans[selectedPlan as keyof SubscriptionPlans].name}
-                </span>
-                <span className="text-2xl font-bold text-orange-600">
-                  {formatUsingSelectedCurrency(plans[selectedPlan as keyof SubscriptionPlans].price, {}, currency)}
-                </span>
-              </div>
-              <p className="text-sm text-gray-600 mt-2">
-                Monthly subscription • Auto-renewal
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-4 mb-6">
-            <div className="flex items-center p-4 bg-green-50 border border-green-200 rounded-lg">
-              <FiShield className="w-5 h-5 text-green-600 mr-3" />
-              <div>
-                <p className="font-medium text-green-800">Instant Activation</p>
-                <p className="text-sm text-green-600">Your account will be approved immediately after payment</p>
-              </div>
-            </div>
-
-            <div className="flex items-center p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <FiHeadphones className="w-5 h-5 text-blue-600 mr-3" />
-              <div>
-                <p className="font-medium text-blue-800">24/7 Support</p>
-                <p className="text-sm text-blue-600">Get help whenever you need it</p>
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={handlePayment}
-            disabled={initiatePaymentMutation.isPending}
-            className="w-full bg-orange-600 hover:bg-orange-700 disabled:bg-gray-400 text-white py-4 px-6 rounded-lg font-medium text-lg transition-colors flex items-center justify-center"
-          >
-            {initiatePaymentMutation.isPending ? (
-              <LoadingSpinner />
-            ) : (
-              <>
-                <FiCreditCard className="w-5 h-5 mr-2" />
-                Pay Now & Activate Account
-              </>
-            )}
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+          <span className={billingCycle === 'monthly' ? 'font-semibold text-neutral-900' : 'text-neutral-500'}>Monthly</span>
+          <button type="button" aria-label="Toggle yearly billing" aria-pressed={billingCycle === 'yearly'} onClick={() => setBillingCycle(cycle => cycle === 'monthly' ? 'yearly' : 'monthly')} className="relative h-7 w-12 rounded-full bg-neutral-300 transition aria-pressed:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${billingCycle === 'yearly' ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
-
-          <p className="text-center text-sm text-gray-600 mt-4">
-            Secure payment powered by Flutterwave • Mobile Money, Cards & Bank Transfer accepted
-          </p>
+          <span className={billingCycle === 'yearly' ? 'font-semibold text-neutral-900' : 'text-neutral-500'}>Yearly</span>
+          {billingCycle === 'yearly' && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">2 months free</span>}
         </div>
 
-        {/* FAQ Section */}
-        <div className="mt-16 max-w-4xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">
-            Frequently Asked Questions
-          </h2>
+        <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
+          {(['starter', 'professional', 'enterprise'] as PlanId[]).map(planId => {
+            const plan = plans[planId];
+            const planPrice = billingCycle === 'yearly' ? plan.yearlyFee : plan.monthlyFee;
+            const isSelected = selectedPlan === planId;
+            return (
+              <article key={planId} className={`relative flex flex-col rounded-3xl border bg-white p-7 shadow-sm transition ${isSelected ? 'border-orange-500 ring-2 ring-orange-100' : 'border-neutral-200'}`}>
+                {planId === 'professional' && <span className="absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white"><FiStar /> Most popular</span>}
+                <h2 className="text-center text-2xl font-bold text-neutral-900">{plan.name}</h2>
+                <p className="mt-4 text-center text-3xl font-extrabold text-neutral-900">{planPrice === 0 ? 'Free' : formatUGX(planPrice)}<span className="text-sm font-medium text-neutral-500">{planPrice > 0 ? `/${billingCycle === 'monthly' ? 'month' : 'year'}` : ''}</span></p>
+                <p className="mt-2 text-center text-sm text-neutral-600">{(plan.commissionRate * 100).toFixed(1)}% fee per ticket sold</p>
+                <p className="mt-1 text-center text-xs text-neutral-500">{plan.maxTicketsPerEvent == null ? 'Unlimited' : plan.maxTicketsPerEvent.toLocaleString()} tickets per event</p>
+                <ul className="my-7 flex-1 space-y-3">
+                  {plan.featureList.map(feature => <li key={feature} className="flex items-start gap-2 text-sm text-neutral-700"><FiCheck aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-600" />{feature}</li>)}
+                </ul>
+                <button type="button" aria-pressed={isSelected} onClick={() => setSelectedPlan(planId)} className={`w-full rounded-xl px-5 py-3 font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200 ${isSelected ? 'bg-orange-600 text-white hover:bg-orange-700' : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200'}`}>
+                  {isSelected ? 'Selected plan' : 'Choose plan'}
+                </button>
+              </article>
+            );
+          })}
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-3">
-                How quickly is my account approved?
-              </h3>
-              <p className="text-gray-600">
-                Your agency account is automatically approved immediately after successful payment confirmation. No waiting period!
-              </p>
-            </div>
-
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-3">
-                What payment methods are accepted?
-              </h3>
-              <p className="text-gray-600">
-                We accept Mobile Money (MTN, Airtel), Visa/Mastercard, and bank transfers through our secure Flutterwave integration.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-3">
-                Can I change my plan later?
-              </h3>
-              <p className="text-gray-600">
-                Yes! You can upgrade or downgrade your plan at any time. Changes take effect on your next billing cycle.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="font-semibold text-gray-900 mb-3">
-                What's the platform fee?
-              </h3>
-              <p className="text-gray-600">
-                We charge only 5% per ticket sale, which is significantly lower than competitors who charge 10-15%.
-              </p>
-            </div>
+        <section className="mx-auto mt-8 max-w-2xl rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="rounded-xl bg-orange-50 p-3 text-orange-700"><FiShield className="h-5 w-5" /></span>
+            <div><h2 className="text-xl font-bold text-neutral-900">{selectedPlan === 'starter' ? 'Starter is ready' : 'Secure checkout'}</h2><p className="text-sm text-neutral-600">{selectedPlan === 'starter' ? 'No subscription payment is needed.' : 'You’ll pay Flutterwave in UGX. Your plan activates after payment verification.'}</p></div>
           </div>
-        </div>
+          <div className="mb-5 flex items-center justify-between border-y border-neutral-100 py-4">
+            <span className="font-semibold text-neutral-800">{chosenPlan.name} · {billingCycle}</span>
+            <span className="text-xl font-extrabold text-neutral-900">{amount === 0 ? 'Free' : formatUGX(amount)}</span>
+          </div>
+          <button type="button" onClick={continueWithPlan} disabled={initiatePaymentMutation.isPending} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 font-bold text-white transition hover:bg-orange-700 disabled:cursor-wait disabled:opacity-60">
+            {initiatePaymentMutation.isPending ? <LoadingSpinner /> : <><FiCreditCard />{selectedPlan === 'starter' ? 'Continue to dashboard' : 'Pay securely with Flutterwave'}</>}
+          </button>
+          {selectedPlan !== 'starter' && <p className="mt-3 text-center text-xs text-neutral-500">Amount charged: {formatUGX(amount)} · {billingCycle} billing</p>}
+        </section>
       </div>
     </div>
   );
