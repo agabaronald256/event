@@ -20,6 +20,22 @@ const fileFormat = winston.format.combine(
   winston.format.json()
 );
 
+function serializeMeta(meta?: Record<string, any>) {
+  if (!meta) return {};
+  return Object.fromEntries(Object.entries(meta).map(([key, value]) => {
+    if (value instanceof Error) {
+      const error = value as Error & { code?: string };
+      return [key, {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        ...(error.code ? { code: error.code } : {}),
+      }];
+    }
+    return [key, value];
+  }));
+}
+
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'debug',
   transports: [
@@ -40,7 +56,7 @@ const logger = winston.createLogger({
 
 export function getLogger(fileName: string) {
   return {
-    error: (message: string, meta?: any) => logger.error(message, { ...meta, file: fileName }),
+    error: (message: string, meta?: any) => logger.error(message, { ...serializeMeta(meta), file: fileName }),
     warn: (message: string, meta?: any) => logger.warn(message, { ...meta, file: fileName }),
     info: (message: string, meta?: any) => logger.info(message, { ...meta, file: fileName }),
     http: (message: string, meta?: any) => logger.http(message, { ...meta, file: fileName }),
@@ -48,7 +64,7 @@ export function getLogger(fileName: string) {
     child: (bindings: object) => {
       const childLogger = logger.child(bindings);
       return {
-        error: (message: string, meta?: any) => childLogger.error(message, { ...meta, file: fileName }),
+        error: (message: string, meta?: any) => childLogger.error(message, { ...serializeMeta(meta), file: fileName }),
         warn: (message: string, meta?: any) => childLogger.warn(message, { ...meta, file: fileName }),
         info: (message: string, meta?: any) => childLogger.info(message, { ...meta, file: fileName }),
         http: (message: string, meta?: any) => childLogger.http(message, { ...meta, file: fileName }),

@@ -10,7 +10,7 @@ interface CustomError extends Error {
 }
 
 export const errorHandler = (err: CustomError, req: Request, res: Response, next: NextFunction) => {
-  log.error('Unhandled error', { error: err });
+  log.error('Unhandled error', { method: req.method, path: req.originalUrl, error: err });
 
   if (err.code) {
     const pgError = err;
