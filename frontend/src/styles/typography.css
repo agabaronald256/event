@@ -1,298 +1,41 @@
-/**
- * Typography System
- * 
- * This file defines the typography hierarchy for the Evince Events platform.
- * All heading and text styles follow a consistent scale with proper font sizes,
- * weights, and line heights.
- * 
- * Requirements: 4.1, 4.4
- * Property 10: Typography hierarchy is maintained
- * Property 13: Font families are consistent
- */
-
-/* Heading Styles - Progressive size reduction from h1 to h6 */
-
-h1, .h1 {
-  font-size: 3rem;           /* 48px */
-  font-weight: 700;          /* bold */
-  line-height: 1.25;         /* tight */
-  letter-spacing: -0.02em;   /* tighter for large text */
-  color: #171717;            /* neutral-900 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  color: #17232f;
+  font-family: Manrope, 'DM Sans', system-ui, sans-serif;
+  letter-spacing: -0.035em;
 }
 
-h2, .h2 {
-  font-size: 2.25rem;        /* 36px */
-  font-weight: 700;          /* bold */
-  line-height: 1.25;         /* tight */
-  letter-spacing: -0.01em;
-  color: #171717;            /* neutral-900 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
+h1, .h1 { font-size: clamp(2rem, 4vw, 3.25rem); font-weight: 800; line-height: 1.08; }
+h2, .h2 { font-size: clamp(1.65rem, 3vw, 2.375rem); font-weight: 750; line-height: 1.16; }
+h3, .h3 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); font-weight: 700; line-height: 1.24; }
+h4, .h4 { font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
+h5, .h5 { font-size: 1.125rem; font-weight: 650; line-height: 1.4; }
+h6, .h6 { font-size: 1rem; font-weight: 650; line-height: 1.45; }
 
-h3, .h3 {
-  font-size: 1.875rem;       /* 30px */
-  font-weight: 600;          /* semibold */
-  line-height: 1.25;         /* tight */
-  color: #262626;            /* neutral-800 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
+body { font-size: 1rem; font-weight: 400; line-height: 1.55; letter-spacing: 0; color: #43515e; }
+p { font-size: 1rem; line-height: 1.65; color: #5d6b78; }
 
-h4, .h4 {
-  font-size: 1.5rem;         /* 24px */
-  font-weight: 600;          /* semibold */
-  line-height: 1.5;          /* normal */
-  color: #262626;            /* neutral-800 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
+.text-display { font-family: Manrope, 'DM Sans', sans-serif; font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; }
+.text-lead { font-size: clamp(1.05rem, 1.8vw, 1.25rem); line-height: 1.65; color: #5d6b78; }
+.text-small { font-size: 0.875rem; line-height: 1.55; color: #5d6b78; }
+.text-tiny { font-size: 0.75rem; line-height: 1.5; color: #788692; }
+.text-heading { color: #17232f; }
+.text-subheading { color: #293744; }
+.text-body { color: #43515e; }
+.text-muted { color: #788692; }
 
-h5, .h5 {
-  font-size: 1.25rem;        /* 20px */
-  font-weight: 600;          /* semibold */
-  line-height: 1.5;          /* normal */
-  color: #404040;            /* neutral-700 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
+strong, b { color: #293744; font-weight: 700; }
+small { color: #788692; font-size: 0.875rem; }
+code { overflow-x: auto; border-radius: 0.5rem; background: #eef1f3; padding: 0.2rem 0.4rem; font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.875rem; }
+blockquote { border-left: 3px solid #e65324; padding-left: 1rem; color: #5d6b78; }
 
-h6, .h6 {
-  font-size: 1.125rem;       /* 18px */
-  font-weight: 600;          /* semibold */
-  line-height: 1.5;          /* normal */
-  color: #404040;            /* neutral-700 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
+.prose, .text-container { max-width: 65ch; }
+.prose-narrow { max-width: 55ch; }
+.prose-wide { max-width: 75ch; }
+article p, article li { max-width: 65ch; }
 
-/* Responsive Typography - Mobile adjustments */
-@media (max-width: 640px) {
-  h1, .h1 {
-    font-size: 2.25rem;      /* 36px on mobile */
-  }
-  
-  h2, .h2 {
-    font-size: 1.875rem;     /* 30px on mobile */
-  }
-  
-  h3, .h3 {
-    font-size: 1.5rem;       /* 24px on mobile */
-  }
-  
-  h4, .h4 {
-    font-size: 1.25rem;      /* 20px on mobile */
-  }
-  
-  h5, .h5 {
-    font-size: 1.125rem;     /* 18px on mobile */
-  }
-  
-  h6, .h6 {
-    font-size: 1rem;         /* 16px on mobile */
-  }
-}
+a { transition: color 160ms ease; }
+a:focus-visible { outline: 3px solid rgba(230, 83, 36, 0.75); outline-offset: 3px; }
 
-/* Body Text Styles */
-
-body {
-  font-size: 1rem;           /* 16px - minimum for readability */
-  font-weight: 400;          /* normal */
-  line-height: 1.5;          /* adequate line height */
-  letter-spacing: 0;
-  color: #525252;            /* neutral-600 */
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
-
-p {
-  font-size: 1rem;           /* 16px */
-  line-height: 1.5;          /* normal */
-  color: #525252;            /* neutral-600 */
-  margin-bottom: 1rem;
-}
-
-/* Text Size Utilities */
-
-.text-display {
-  font-size: 3rem;           /* 48px */
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.text-lead {
-  font-size: 1.25rem;        /* 20px */
-  line-height: 1.75;         /* relaxed */
-  color: #525252;            /* neutral-600 */
-}
-
-.text-small {
-  font-size: 0.875rem;       /* 14px */
-  line-height: 1.5;
-  color: #737373;            /* neutral-500 */
-}
-
-.text-tiny {
-  font-size: 0.75rem;        /* 12px */
-  line-height: 1.5;
-  color: #737373;            /* neutral-500 */
-}
-
-/* Font Weight Utilities */
-
-.font-normal {
-  font-weight: 400;
-}
-
-.font-medium {
-  font-weight: 500;
-}
-
-.font-semibold {
-  font-weight: 600;
-}
-
-.font-bold {
-  font-weight: 700;
-}
-
-/* Line Height Utilities */
-
-.leading-tight {
-  line-height: 1.25;
-}
-
-.leading-normal {
-  line-height: 1.5;
-}
-
-.leading-relaxed {
-  line-height: 1.75;
-}
-
-/* Text Color Utilities */
-
-.text-heading {
-  color: #171717;            /* neutral-900 */
-}
-
-.text-subheading {
-  color: #262626;            /* neutral-800 */
-}
-
-.text-body {
-  color: #525252;            /* neutral-600 */
-}
-
-.text-muted {
-  color: #737373;            /* neutral-500 */
-}
-
-/* Link Styles */
-
-a {
-  color: #EA580C;            /* primary-600 */
-  text-decoration: none;
-  transition: color 200ms ease-in-out;
-}
-
-a:hover {
-  color: #C2410C;            /* primary-700 */
-}
-
-a:focus {
-  outline: 2px solid #EA580C;
-  outline-offset: 2px;
-}
-
-/* List Styles */
-
-ul, ol {
-  margin-bottom: 1rem;
-  padding-left: 1.5rem;
-}
-
-li {
-  margin-bottom: 0.5rem;
-  line-height: 1.5;
-  color: #525252;            /* neutral-600 */
-}
-
-/* Blockquote Styles */
-
-blockquote {
-  border-left: 4px solid #EA580C;
-  padding-left: 1rem;
-  margin: 1.5rem 0;
-  font-style: italic;
-  color: #404040;            /* neutral-700 */
-}
-
-/* Code Styles */
-
-code {
-  font-family: 'Monaco', 'Courier New', monospace;
-  font-size: 0.875rem;
-  background-color: #F5F5F5;  /* neutral-100 */
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  color: #C2410C;             /* primary-700 */
-}
-
-pre {
-  font-family: 'Monaco', 'Courier New', monospace;
-  font-size: 0.875rem;
-  background-color: #F5F5F5;  /* neutral-100 */
-  padding: 1rem;
-  border-radius: 0.5rem;
-  overflow-x: auto;
-  margin-bottom: 1rem;
-}
-
-/* Strong and Emphasis */
-
-strong, b {
-  font-weight: 600;
-  color: #262626;            /* neutral-800 */
-}
-
-em, i {
-  font-style: italic;
-}
-
-/* Small Text */
-
-small {
-  font-size: 0.875rem;       /* 14px */
-  color: #737373;            /* neutral-500 */
-}
-
-/* Line Length Limits - Optimal readability */
-
-/* 
- * Optimal line length: 50-75 characters
- * Research shows this range provides best readability
- * Prevents eye fatigue and improves comprehension
- */
-
-.prose,
-.text-container {
-  max-width: 65ch;           /* ~65 characters per line */
-}
-
-.prose-narrow {
-  max-width: 55ch;           /* ~55 characters - tighter */
-}
-
-.prose-wide {
-  max-width: 75ch;           /* ~75 characters - maximum */
-}
-
-/* Article and long-form content */
-article p,
-article li {
-  max-width: 65ch;
-}
-
-/* Accessibility - Focus visible */
-
-:focus-visible {
-  outline: 2px solid #EA580C;
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

@@ -31,6 +31,8 @@ interface EventFiltersProps {
   onFiltersChange: (filters: FilterOptions) => void;
   isOpen: boolean;
   onToggle: () => void;
+  showToggle?: boolean;
+  showCategories?: boolean;
   eventCounts?: {
     total: number;
     filtered: number;
@@ -42,6 +44,8 @@ const EventFilters: React.FC<EventFiltersProps> = ({
   onFiltersChange,
   isOpen,
   onToggle,
+  showToggle = true,
+  showCategories = true,
   eventCounts
 }) => {
   const [localFilters, setLocalFilters] = useState<FilterOptions>(filters);
@@ -123,22 +127,26 @@ const EventFilters: React.FC<EventFiltersProps> = ({
   return (
     <>
       {/* Filter Toggle Button */}
-      <button
-        onClick={onToggle}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
-          hasActiveFilters()
-            ? 'bg-orange-50 border-orange-200 text-orange-700'
-            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-        }`}
-      >
-        <FiFilter className="w-4 h-4" />
-        <span>Filters</span>
-        {hasActiveFilters() && (
-          <span className="bg-orange-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            {localFilters.categories.length + localFilters.locations.length + localFilters.timeOfDay.length + localFilters.eventType.length}
-          </span>
-        )}
-      </button>
+      {showToggle && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 font-medium transition-colors ${
+            hasActiveFilters()
+              ? 'border-orange-200 bg-orange-50 text-orange-700'
+              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+          }`}
+        >
+          <FiFilter className="w-4 h-4" />
+          <span>Filters</span>
+          {hasActiveFilters() && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-xs text-white">
+              {localFilters.categories.length + localFilters.locations.length + localFilters.timeOfDay.length + localFilters.eventType.length}
+            </span>
+          )}
+        </button>
+      )}
 
       {/* Filter Panel */}
       {isOpen && (
@@ -218,7 +226,7 @@ const EventFilters: React.FC<EventFiltersProps> = ({
                 </div>
 
                 {/* Categories */}
-                <div>
+                {showCategories && <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
                     <FiTag className="w-4 h-4 mr-2" />
                     Categories
@@ -236,7 +244,7 @@ const EventFilters: React.FC<EventFiltersProps> = ({
                       </label>
                     ))}
                   </div>
-                </div>
+                </div>}
 
                 {/* Locations */}
                 <div>

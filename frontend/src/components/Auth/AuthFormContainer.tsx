@@ -25,16 +25,16 @@ const AuthFormContainer: React.FC<AuthFormContainerProps> = ({
     <div className="w-full fade-in">
       {/* Logo */}
       {showLogo && (
-        <div className="flex justify-center mb-8">
+      <div className="mb-8 flex justify-start">
           <Link to="/" className="inline-block">
-            <Logo size="large" showText={true} />
+            <Logo size="small" showText={true} />
           </Link>
         </div>
       )}
 
       {/* Title and Subtitle */}
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-neutral-900 mb-2">
+      <div className="mb-8 text-left">
+        <h1 className="mb-2 text-3xl font-extrabold tracking-tight text-neutral-900">
           {title}
         </h1>
         {subtitle && (

@@ -9,6 +9,9 @@ import CategoryPage from './pages/Category';
 import EventDetails from './pages/EventDetails';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
+import ForgotPassword from './pages/Auth/ForgotPassword';
+import ResetPassword from './pages/Auth/ResetPassword';
+import VerifyEmail from './pages/Auth/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import TicketPurchase from './pages/TicketPurchase';
@@ -24,7 +27,6 @@ import CreateEvent from './pages/CreateEvent';
 import ManageEvents from './pages/ManageEvents';
 import Analytics from './pages/Analytics';
 import AdminPanel from './pages/AdminPanel';
-import TestEvent from './pages/TestEvent';
 import EditEvent from './pages/EditEvent';
 import About from './pages/About';
 import Contact from './pages/Contact';
@@ -43,7 +45,7 @@ function App() {
   const location = useLocation();
 
   // Check if current route is an authentication page
-  const isAuthPage = ['/login', '/register'].includes(location.pathname);
+  const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname) || location.pathname.startsWith('/verify-email/');
 
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
@@ -88,6 +90,9 @@ function App() {
           <Route path="/events/:id" element={<EventDetails />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/help" element={<Help />} />
@@ -180,12 +185,6 @@ function App() {
             </ProtectedRoute>
           } />
 
-          {/* Test Route */}
-          <Route path="/test-event" element={
-            <ProtectedRoute allowedRoles={['agency']}>
-              <TestEvent />
-            </ProtectedRoute>
-          } />
         </Routes>
         </ErrorBoundary>
       </main>

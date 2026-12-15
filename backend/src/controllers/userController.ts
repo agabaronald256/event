@@ -9,6 +9,23 @@ interface AuthRequest extends Request {
   user?: User;
 }
 
+function serializeUser(user: User) {
+  return {
+    id: user.id,
+    _id: user.id,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+    role: user.role,
+    isVerified: user.is_verified,
+    agencyDetails: user.agency_details,
+    phone: user.phone,
+    avatar: user.avatar,
+    createdAt: user.created_at,
+    updatedAt: user.updated_at,
+  };
+}
+
 export const getAllUsers = async (req: Request, res: Response) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
@@ -30,10 +47,11 @@ export const getAllUsers = async (req: Request, res: Response) => {
       ];
     }
 
-    const users = await db.find('users', query, {
+    const rows = await db.find<User>('users', query, {
       sort: { column: 'created_at', ascending: false },
       range: [skip, skip + limit - 1]
     });
+    const users = rows.map(serializeUser);
 
     const total = await db.count('users', query);
 
@@ -66,7 +84,7 @@ export const getUser = async (req: AuthRequest, res: Response) => {
 
     res.json({
       success: true,
-      user
+      user: serializeUser(user as User)
     });
   } catch (error) {
     log.error('Get user error', { error });
@@ -92,7 +110,7 @@ export const updateUser = async (req: AuthRequest, res: Response) => {
 
     res.json({
       success: true,
-      user
+      user: serializeUser(user as User)
     });
   } catch (error) {
     log.error('Update user error', { error });
@@ -148,7 +166,7 @@ export const approveAgency = async (req: Request, res: Response) => {
     res.json({
       success: true,
       message: 'Agency approved successfully',
-      user: updatedUser
+      user: serializeUser(updatedUser as User)
     });
   } catch (error) {
     log.error('Approve agency error', { error });
@@ -169,7 +187,7 @@ export const verifyUser = async (req: Request, res: Response) => {
     res.json({
       success: true,
       message: 'User verified successfully',
-      user: await db.findById('users', req.params.id)
+      user: serializeUser(await db.findById<User>('users', req.params.id) as User)
     });
   } catch (error) {
     log.error('Verify user error', { error });

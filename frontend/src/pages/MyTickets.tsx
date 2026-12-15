@@ -5,32 +5,122 @@ import axios from 'axios';
 import { FiCalendar, FiMapPin, FiClock, FiDownload, FiShare2, FiGrid, FiFilter, FiSearch } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 const MyTickets: React.FC = () => {
+  const currency = useSelectedCurrency();
   const [filter, setFilter] = useState('all'); // all, upcoming, past
   const [searchTerm, setSearchTerm] = useState('');
+  const [visibleQrTicket, setVisibleQrTicket] = useState<string | null>(null);
+  const [downloadingTicket, setDownloadingTicket] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState('');
+
+  const downloadTicket = async (ticket: any) => {
+    const ticketId = ticket._id || ticket.id;
+    if (!ticketId) {
+      setActionMessage('This ticket cannot be downloaded because its ID is missing.');
+      return;
+    }
+
+    setActionMessage('');
+    setDownloadingTicket(ticketId);
+    try {
+      const response = await axios.get(`/api/tickets/${encodeURIComponent(ticketId)}/download?format=pdf`, {
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `evince-ticket-${ticket.ticketNumber || ticketId}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setActionMessage('We could not download this ticket. Please try again.');
+    } finally {
+      setDownloadingTicket(null);
+    }
+  };
+
+  const shareTicket = async (ticket: any) => {
+    const event = ticket.event;
+    const details = [
+      event.title,
+      event.date?.toLocaleDateString('en-US', { dateStyle: 'long' }),
+      event.venue.name,
+      event.venue.city,
+    ].filter(Boolean).join(' · ');
+    const shareData = {
+      title: `My ticket for ${event.title}`,
+      text: `${details}\nTicket managed with Evince Events.`,
+      url: event._id ? `${window.location.origin}/events/${event._id}` : window.location.href,
+    };
+
+    setActionMessage('');
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+        setActionMessage('Event and ticket details copied to your clipboard.');
+      } else {
+        setActionMessage('Sharing is not supported by this browser.');
+      }
+    } catch (error: any) {
+      if (error?.name !== 'AbortError') setActionMessage('We could not share this ticket. Please try again.');
+    }
+  };
 
   const { data: tickets, isLoading } = useQuery({
     queryKey: ['userTickets'],
     queryFn: () => axios.get('/api/user/tickets').then(res => res.data.tickets)
   });
 
-  const filteredTickets = tickets?.filter((ticket: any) => {
-    const eventDate = new Date(ticket.event.date);
+  // Ticket records can outlive an event or arrive without its joined event.
+  // Normalize both the PostgreSQL and legacy response shapes before rendering.
+  const ticketRows = (Array.isArray(tickets) ? tickets : []).map((ticket: any) => {
+    const rawEvent = ticket?.event || {};
+    const rawLocation = rawEvent.location || rawEvent.venue || {};
+    const parsedDate = rawEvent.date ? new Date(rawEvent.date) : null;
+    const eventDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+    return {
+      ...ticket,
+      quantity: Math.max(1, Number(ticket?.quantity) || 1),
+      totalPrice: Number(ticket?.totalPrice ?? ticket?.total_price ?? 0),
+      ticketType: ticket?.ticketType || ticket?.ticket_type || 'General admission',
+      qrCode: ticket?.qrCode || ticket?.qr_code || '',
+      event: {
+        ...rawEvent,
+        _id: rawEvent._id || rawEvent.id || ticket?.event_id || '',
+        title: rawEvent.title || 'Event details unavailable',
+        date: eventDate,
+        time: rawEvent.time || '',
+        venue: {
+          name: rawLocation.name || rawLocation.venue || 'Venue to be announced',
+          city: rawLocation.city || rawLocation.state || '',
+        },
+      },
+    };
+  });
+
+  const filteredTickets = ticketRows.filter((ticket: any) => {
+    const eventDate: Date | null = ticket.event.date;
     const now = new Date();
 
     // Filter by time
     let timeMatch = true;
     if (filter === 'upcoming') {
-      timeMatch = eventDate >= now;
+      timeMatch = Boolean(eventDate && eventDate >= now);
     } else if (filter === 'past') {
-      timeMatch = eventDate < now;
+      timeMatch = Boolean(eventDate && eventDate < now);
     }
 
     // Filter by search term
+    const location = `${ticket.event.venue.name} ${ticket.event.venue.city}`;
     const searchMatch = !searchTerm ||
       ticket.event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.event.venue.city.toLowerCase().includes(searchTerm.toLowerCase());
+      location.toLowerCase().includes(searchTerm.toLowerCase());
 
     return timeMatch && searchMatch;
   });
@@ -51,6 +141,11 @@ const MyTickets: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">My Tickets</h1>
           <p className="text-gray-600">Manage your event tickets and access QR codes</p>
         </div>
+        {actionMessage && (
+          <p role="status" className="mb-5 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+            {actionMessage}
+          </p>
+        )}
 
         {/* Filters and Search */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
@@ -104,8 +199,9 @@ const MyTickets: React.FC = () => {
         {filteredTickets && filteredTickets.length > 0 ? (
           <div className="space-y-6">
             {filteredTickets.map((ticket: any, index: number) => {
-              const eventDate = new Date(ticket.event.date);
-              const isUpcoming = eventDate >= new Date();
+              const event = ticket.event;
+              const eventDate: Date | null = event.date;
+              const isUpcoming = Boolean(eventDate && eventDate >= new Date());
 
               return (
                 <div key={index} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -115,10 +211,10 @@ const MyTickets: React.FC = () => {
                       <div className="lg:w-48 h-32 lg:h-auto bg-gradient-to-br from-orange-400 to-orange-600 rounded-lg flex items-center justify-center flex-shrink-0 relative">
                         <div className="absolute top-2 left-2">
                           <div className="bg-white rounded-md px-2 py-1 text-xs font-semibold text-gray-900">
-                            {eventDate.toLocaleDateString('en-US', {
+                            {eventDate ? eventDate.toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric'
-                            })}
+                            }) : 'Date TBA'}
                           </div>
                         </div>
                         <div className="absolute bottom-2 left-2">
@@ -136,29 +232,29 @@ const MyTickets: React.FC = () => {
                         <div className="flex justify-between items-start mb-4">
                           <div>
                             <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                              {ticket.event.title}
+                              {event.title}
                             </h3>
                             <div className="space-y-1 text-sm text-gray-600">
                               <div className="flex items-center">
                                 <FiCalendar className="w-4 h-4 mr-2" />
-                                <span>{eventDate.toLocaleDateString('en-US', {
+                                <span>{eventDate ? eventDate.toLocaleDateString('en-US', {
                                   weekday: 'long',
                                   year: 'numeric',
                                   month: 'long',
                                   day: 'numeric'
-                                })}</span>
+                                }) : 'Date to be announced'}</span>
                               </div>
                               <div className="flex items-center">
                                 <FiClock className="w-4 h-4 mr-2" />
-                                <span>{eventDate.toLocaleTimeString('en-US', {
+                                <span>{event.time || (eventDate ? eventDate.toLocaleTimeString('en-US', {
                                   hour: 'numeric',
                                   minute: '2-digit',
                                   hour12: true
-                                })}</span>
+                                }) : 'Time to be announced')}</span>
                               </div>
                               <div className="flex items-center">
                                 <FiMapPin className="w-4 h-4 mr-2" />
-                                <span>{ticket.event.venue.name}, {ticket.event.venue.city}</span>
+                                <span>{event.venue.name}{event.venue.city ? `, ${event.venue.city}` : ''}</span>
                               </div>
                             </div>
                           </div>
@@ -172,56 +268,78 @@ const MyTickets: React.FC = () => {
                               {ticket.ticketType}
                             </div>
                             <div className="text-sm font-medium text-green-600 mt-1">
-                              {formatUsingSelectedCurrency(ticket.totalPrice)}
+                              {formatUsingSelectedCurrency(ticket.totalPrice, {}, currency)}
                             </div>
                           </div>
                         </div>
 
                         {/* Ticket Actions */}
                         <div className="flex flex-wrap gap-3">
-                          <button className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                          <button
+                            type="button"
+                            aria-expanded={visibleQrTicket === ticket._id}
+                            onClick={() => setVisibleQrTicket(current => current === ticket._id ? null : ticket._id)}
+                            className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+                          >
                             <FiGrid className="w-4 h-4" />
-                            View QR Code
+                            {visibleQrTicket === ticket._id ? 'Hide QR Code' : 'View QR Code'}
                           </button>
 
-                          <button className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-colors">
+                          <button
+                            type="button"
+                            onClick={() => downloadTicket(ticket)}
+                            disabled={downloadingTicket === ticket._id}
+                            className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60 px-4 py-2 rounded-lg font-medium transition-colors"
+                          >
                             <FiDownload className="w-4 h-4" />
-                            Download
+                            {downloadingTicket === ticket._id ? 'Downloading…' : 'Download'}
                           </button>
 
-                          <button className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-colors">
+                          <button
+                            type="button"
+                            onClick={() => shareTicket(ticket)}
+                            className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg font-medium transition-colors"
+                          >
                             <FiShare2 className="w-4 h-4" />
                             Share
                           </button>
 
-                          <Link
-                            to={`/events/${ticket.event._id}`}
-                            className="flex items-center gap-2 text-orange-600 hover:text-orange-700 px-4 py-2 rounded-lg font-medium transition-colors"
-                          >
-                            View Event
-                          </Link>
+                          {event._id && (
+                            <Link
+                              to={`/events/${event._id}`}
+                              className="flex items-center gap-2 text-orange-600 hover:text-orange-700 px-4 py-2 rounded-lg font-medium transition-colors"
+                            >
+                              View Event
+                            </Link>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     {/* QR Code Section (expandable) */}
+                    {visibleQrTicket === ticket._id && (
                     <div className="mt-6 pt-6 border-t border-gray-200">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {Array.from({ length: ticket.quantity }, (_, i) => (
                           <div key={i} className="text-center p-4 bg-gray-50 rounded-lg">
-                            <div className="w-24 h-24 bg-white border-2 border-gray-300 rounded-lg mx-auto mb-2 flex items-center justify-center">
-                              <div className="w-16 h-16 bg-gray-200 rounded"></div>
+                            <div className="w-24 h-24 bg-white border-2 border-gray-300 rounded-lg mx-auto mb-2 flex items-center justify-center overflow-hidden">
+                              {ticket.qrCode ? (
+                                <img src={ticket.qrCode} alt={`QR code for ${event.title}`} className="w-full h-full object-contain" />
+                              ) : (
+                                <span className="px-2 text-xs text-gray-500">QR unavailable</span>
+                              )}
                             </div>
                             <div className="text-xs text-gray-600">
                               Ticket #{i + 1}
                             </div>
                             <div className="text-xs text-gray-500 mt-1">
-                              ID: {ticket._id}-{i + 1}
+                              Ticket #: {ticket.ticketNumber || ticket._id}
                             </div>
                           </div>
                         ))}
                       </div>
                     </div>
+                    )}
                   </div>
                 </div>
               );

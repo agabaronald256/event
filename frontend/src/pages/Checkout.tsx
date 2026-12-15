@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
-import { formatUsingSelectedCurrency, getSelectedCurrency, convertFromUGX, formatCurrency, refreshFxRates } from '../utils/format';
+import { formatUsingSelectedCurrency, convertFromUGX, formatCurrency, refreshFxRates } from '../utils/format';
 import { FiCalendar, FiMapPin, FiClock, FiUser, FiCreditCard, FiShield, FiCheck, FiArrowLeft, FiMinus, FiPlus, FiLock, FiGlobe } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import Button from '../components/UI/Button';
 import Card from '../components/UI/Card';
 import SkipLink from '../components/UI/SkipLink';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 interface TicketSelection {
   ticketType: string;
@@ -22,6 +23,7 @@ const Checkout: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { t } = useTranslation();
   
@@ -34,8 +36,9 @@ const Checkout: React.FC = () => {
   });
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
   const [step, setStep] = useState(1); // 1: Tickets, 2: Details, 3: Payment
-  const [selectedCurrency, setSelectedCurrency] = useState(getSelectedCurrency());
+  const selectedCurrency = useSelectedCurrency();
 
   // Get event details
   const { data: event, isLoading } = useQuery({
@@ -46,23 +49,38 @@ const Checkout: React.FC = () => {
   // Check if event is free
   const isFreeEvent = event?.ticketTypes?.every((t: any) => t.price === 0);
 
-  // Initialize ticket selection from URL params
+  // Restore the selection made on the event page (or through the legacy purchase route).
   useEffect(() => {
-    if (event && searchParams.get('ticketType')) {
+    if (!event) return;
+    const stateSelection = location.state?.selectedTickets;
+    if (stateSelection) {
+      const requestedTickets = Array.isArray(stateSelection)
+        ? stateSelection
+        : Object.entries(stateSelection).map(([ticketType, quantity]) => ({ ticketType, quantity }));
+      const validSelection = requestedTickets.flatMap((requested: any) => {
+        const ticketType = event.ticketTypes.find((ticket: any) => ticket.name === (requested.ticketType || requested.name));
+        if (!ticketType) return [];
+        const available = Math.max(0, Number(ticketType.quantity || 0) - Number(ticketType.sold || 0));
+        const quantity = Math.max(0, Math.min(available, Number(requested.quantity) || 0));
+        return quantity > 0 ? [{ ticketType: ticketType.name, quantity, price: ticketType.price, name: ticketType.name }] : [];
+      });
+      setSelectedTickets(validSelection);
+    } else if (searchParams.get('ticketType')) {
       const ticketTypeName = searchParams.get('ticketType');
       const quantity = parseInt(searchParams.get('quantity') || '1');
       
       const ticketType = event.ticketTypes.find((t: any) => t.name === ticketTypeName);
       if (ticketType) {
-        setSelectedTickets([{
+        const available = Math.max(0, Number(ticketType.quantity || 0) - Number(ticketType.sold || 0));
+        setSelectedTickets(available > 0 ? [{
           ticketType: ticketType.name,
-          quantity,
+          quantity: Math.max(1, Math.min(quantity, available)),
           price: ticketType.price,
           name: ticketType.name
-        }]);
+        }] : []);
       }
     }
-  }, [event, searchParams]);
+  }, [event, location.state, searchParams]);
 
   // Refresh exchange rates on mount
   useEffect(() => {
@@ -71,8 +89,8 @@ const Checkout: React.FC = () => {
 
   // Handle currency change
   const handleCurrencyChange = (currency: string) => {
-    setSelectedCurrency(currency);
     localStorage.setItem('currency', currency);
+    window.dispatchEvent(new CustomEvent('currencychange', { detail: currency }));
   };
 
   const initiatePaymentMutation = useMutation({
@@ -91,11 +109,16 @@ const Checkout: React.FC = () => {
       if (data?.paymentUrl) {
         window.location.href = data.paymentUrl;
       } else {
+        setPaymentError('We could not start the payment session. Please try again.');
         setIsProcessing(false);
       }
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Payment initiation failed:', error);
+      const serverMessage = error?.response?.data?.message;
+      setPaymentError(serverMessage === 'Payment provider is not configured'
+        ? 'Online payments are not configured for this local setup yet. Add Flutterwave test credentials to the backend configuration to continue.'
+        : serverMessage || 'We could not start your payment. Please check your connection and try again.');
       setIsProcessing(false);
     }
   });
@@ -142,6 +165,7 @@ const Checkout: React.FC = () => {
   };
 
   const handlePurchase = async () => {
+    setPaymentError('');
     if (!user) {
       navigate('/login');
       return;
@@ -169,6 +193,7 @@ const Checkout: React.FC = () => {
         }
       } catch (error) {
         console.error('Free event registration failed:', error);
+        setPaymentError((error as any)?.response?.data?.message || 'Registration could not be completed. Please try again.');
         setIsProcessing(false);
       }
     } else {
@@ -595,6 +620,12 @@ const Checkout: React.FC = () => {
                       isFreeEvent ? 'Complete Registration' : t('completePurchase')
                     )}
                   </Button>
+
+                  {paymentError && (
+                    <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+                      {paymentError}
+                    </div>
+                  )}
 
                   <p className="text-xs text-neutral-500 text-center mt-3">
                     {isFreeEvent ? 'By registering, you agree to our terms and conditions' : t('agreeTerms')}

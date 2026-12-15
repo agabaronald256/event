@@ -1,6 +1,3 @@
-import { setServers } from 'node:dns';
-setServers(['1.1.1.1', '8.8.8.8']);
-
 import express from 'express';
 import path from 'path';
 import cors from 'cors';
@@ -46,6 +43,8 @@ const io = new Server(server, {
     origin: [
       'http://localhost:3000',
       'http://localhost:3001',
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:3001',
       process.env.FRONTEND_URL || '',
       'https://evince-event.vercel.app'
     ].filter(Boolean),
@@ -73,6 +72,8 @@ app.set('trust proxy', 1);
 const cspOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
   process.env.FRONTEND_URL || '',
   'https://evince-event.vercel.app'
 ].filter(Boolean);
@@ -106,6 +107,8 @@ app.use(securityHeaders);
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
   process.env.FRONTEND_URL,
   'https://evince-event.vercel.app'
 ].filter(Boolean);
@@ -113,7 +116,7 @@ const allowedOrigins = [
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
-    if (allowedOrigins.some(allowed => allowed && origin.startsWith(allowed))) {
+    if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -175,7 +178,9 @@ app.use('/api/monitoring', monitoringRoutes);
 app.use('/api', checkoutRoutes);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', timestamp: new Date().toISOString() });
+  db.query('SELECT 1')
+    .then(() => res.json({ status: 'OK', database: 'connected', timestamp: new Date().toISOString() }))
+    .catch(() => res.status(503).json({ status: 'DEGRADED', database: 'unavailable', timestamp: new Date().toISOString() }));
 });
 
 const autoUpdateEventStatuses = async () => {
@@ -189,100 +194,21 @@ const autoUpdateEventStatuses = async () => {
   }
 };
 
-app.get('/api/debug/events', async (req, res) => {
+const expireTicketReservations = async () => {
   try {
-    const events = await db.find('events', {}, {
-      select: '*, organizer:organizer_id(first_name, last_name, email)',
-      sort: { column: 'created_at', ascending: false }
-    });
-    res.json({
-      success: true,
-      count: events.length,
-      events: events.map((e: any) => ({
-        id: e.id,
-        title: e.title,
-        status: e.status,
-        organizer: e.organizer,
-        createdAt: e.created_at
-      }))
-    });
+    await db.query(
+      `WITH expired AS (
+         UPDATE ticket_reservations SET status = 'expired', updated_at = NOW()
+         WHERE status = 'active' AND expires_at <= NOW()
+         RETURNING order_id
+       )
+       UPDATE orders SET status = 'cancelled', payment_status = 'failed', updated_at = NOW()
+       WHERE id IN (SELECT order_id FROM expired) AND payment_status = 'pending'`,
+    );
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    log.error('Ticket reservation cleanup failed', { error: error.message || error });
   }
-});
-
-const { uploadEventImages } = require('./middleware/upload');
-app.post('/api/test-upload', uploadEventImages, (req, res) => {
-  log.info('Test upload', { body: req.body, files: req.files });
-  res.json({
-    success: true,
-    body: req.body,
-    files: req.files,
-    message: 'Upload test successful'
-  });
-});
-
-app.get('/api/test-event', async (req, res) => {
-  try {
-    const testUser = await db.findOne('users', { role: 'agency' });
-    if (!testUser) {
-      return res.status(400).json({ message: 'No agency user found for testing' });
-    }
-
-    const testEvent = {
-      title: 'Test Event',
-      description: 'This is a test event',
-      category: 'music' as const,
-      event_type: 'physical' as const,
-      date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      time: '18:00',
-      location: {
-        venue: 'Test Venue',
-        address: 'Test Address',
-        city: 'Kampala',
-        state: 'Kampala'
-      },
-      organizer_id: testUser.id,
-      featured_image: '/uploads/images-1752566477420-408178480.png',
-      images: [],
-      ticket_types: [{
-        name: 'General',
-        price: 50000,
-        quantity: 100,
-        sold: 0,
-        available: 100,
-        currency: 'UGX',
-        isActive: true
-      }],
-      status: 'draft' as const,
-      visibility: 'public' as const,
-      is_approved: false,
-      tags: [],
-      total_tickets: 100,
-      sold_tickets: 0,
-      revenue: 0,
-      featured: false,
-      analytics: { views: 0, uniqueViews: 0, totalTicketsSold: 0, revenue: 0 },
-      audit_log: []
-    };
-
-    const event = await db.create('events', testEvent);
-    log.info('Test event created', { eventId: event?.id });
-
-    res.json({
-      success: true,
-      message: 'Test event created successfully',
-      eventId: event?.id
-    });
-  } catch (error: any) {
-    log.error('Test event creation error', { error: error.message });
-    res.status(500).json({
-      success: false,
-      error: error.message,
-      details: error
-    });
-  }
-});
+};
 
 app.use(errorHandler);
 
@@ -296,6 +222,8 @@ const PORT = process.env.PORT || 5000;
 
     setInterval(autoUpdateEventStatuses, 60 * 1000);
     autoUpdateEventStatuses();
+    setInterval(expireTicketReservations, 60 * 1000);
+    expireTicketReservations();
 
     try {
       cronJobService.startAll();

@@ -1,6 +1,5 @@
 import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
-import { getSupabase } from '../config/supabase';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { v2 as cloudinary } from 'cloudinary';
@@ -214,70 +213,79 @@ export const getEvents = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const skip = (page - 1) * limit;
 
-    let supabaseQuery = getSupabase()
-      .from('events')
-      .select('*, organizer:organizer_id(first_name, last_name, agency_details)', { count: 'exact' });
+    const filters: string[] = [];
+    const params: any[] = [];
+    const add = (sql: string, value: any) => { params.push(value); filters.push(sql.replace('?', `$${params.length}`)); };
 
     if (req.query.organizer === 'me') {
-      const authHeader = req.headers.authorization;
-      if (!authHeader) {
+      const user = (req as AuthRequest).user;
+      if (!user) {
         return res.status(401).json({ message: 'Authorization required' });
       }
-      
-      const token = authHeader.split(' ')[1];
-      const jwt = require('jsonwebtoken');
-      const decoded = jwt.verify(token, process.env.JWT_SECRET) as { id: string };
-      
-      supabaseQuery = supabaseQuery.eq('organizer_id', decoded.id);
+      add('organizer_id = ?', user.id);
     } else if (req.query.status && req.query.approval) {
-      supabaseQuery = supabaseQuery.eq('status', req.query.status);
+      add('status = ?', req.query.status);
       if (req.query.approval === 'pending') {
-        supabaseQuery = supabaseQuery.eq('is_approved', false);
+        add('is_approved = ?', false);
       } else if (req.query.approval === 'approved') {
-        supabaseQuery = supabaseQuery.eq('is_approved', true);
+        add('is_approved = ?', true);
       }
     } else {
-      supabaseQuery = supabaseQuery
-        .eq('status', 'published')
-        .eq('is_approved', true);
+      add('status = ?', 'published');
+      add('is_approved = ?', true);
     }
 
     if (req.query.search) {
       const searchTerm = `%${req.query.search}%`;
-      supabaseQuery = supabaseQuery.or(
-        `title.ilike.${searchTerm},description.ilike.${searchTerm}`
-      );
+      params.push(searchTerm);
+      params.push(searchTerm);
+      filters.push(`(title ILIKE $${params.length - 1} OR description ILIKE $${params.length})`);
     }
 
-    if (req.query.category) {
-      supabaseQuery = supabaseQuery.eq('category', req.query.category);
+    const categoryParam = req.query.categories ?? req.query.category;
+    const categoryValues = (Array.isArray(categoryParam) ? categoryParam : String(categoryParam || '').split(','))
+      .map(value => String(value).trim())
+      .filter(Boolean);
+    if (categoryValues.length) {
+      params.push(categoryValues);
+      filters.push(`category::text = ANY($${params.length}::text[])`);
     }
 
     if (req.query.date) {
-      const startDate = new Date(req.query.date as string).toISOString();
-      const endDate = new Date(new Date(req.query.date as string).getTime() + 86400000).toISOString();
-      supabaseQuery = supabaseQuery.gte('date', startDate).lt('date', endDate);
+      const day = new Date(req.query.date as string);
+      if (Number.isNaN(day.getTime())) return res.status(400).json({ message: 'Invalid date filter' });
+      const startDate = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+      const endDate = new Date(startDate.getTime() + 86400000);
+      add('date >= ?', startDate.toISOString());
+      add('date < ?', endDate.toISOString());
     }
 
     if (req.query.city) {
-      supabaseQuery = supabaseQuery.ilike('location->>city', `%${req.query.city}%`);
+      add("location->>'city' ILIKE ?", `%${req.query.city}%`);
     }
 
-    if (req.query.status && req.query.organizer === 'me') {
-      supabaseQuery = supabaseQuery.eq('status', req.query.status);
-    }
+    if (req.query.status && req.query.organizer === 'me') add('status = ?', req.query.status);
 
-    const { data: events, count } = await supabaseQuery
-      .order('date', { ascending: true })
-      .range(skip, skip + limit - 1);
+    const where = filters.length ? ` WHERE ${filters.join(' AND ')}` : '';
+    const [rows, countResult] = await Promise.all([
+      db.query(`SELECT * FROM events${where} ORDER BY date ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, skip]),
+      db.query(`SELECT COUNT(*)::bigint AS count FROM events${where}`, params),
+    ]);
+    const events = await db.find('events', { id: rows.rows.map((event: any) => event.id) }, {
+      select: '*, organizer:organizer_id(first_name, last_name, agency_details)',
+    });
+    const eventById = new Map(events.map((event: any) => [event.id, event]));
+    const orderedEvents = rows.rows.map((event: any) => eventById.get(event.id));
+    const count = Number(countResult.rows[0]?.count || 0);
 
     res.json({
       success: true,
-      events,
+      events: orderedEvents,
       pagination: {
         page,
         pages: count ? Math.ceil(count / limit) : 0,
-        total: count || 0
+        total: count
       }
     });
   } catch (error) {
@@ -331,8 +339,7 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
       venue: 'location',
       ticketTypes: 'ticket_types',
       visibility: 'visibility',
-      tags: 'tags',
-      status: 'status'
+      tags: 'tags'
     };
     for (const [clientKey, dbKey] of Object.entries(fieldMap)) {
       if (req.body[clientKey] !== undefined) {
@@ -355,7 +362,7 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
 export const updateEventStatus = async (req: AuthRequest, res: Response) => {
   try {
     const { status } = req.body;
-    const validStatuses = ['draft', 'published', 'cancelled', 'completed'];
+    const validStatuses = ['draft', 'published', 'cancelled', 'ended'];
     
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ message: 'Invalid status' });
@@ -368,8 +375,12 @@ export const updateEventStatus = async (req: AuthRequest, res: Response) => {
     }
 
     const e = event as any;
-    if (e.organizer_id !== req.user?.id) {
+    if (e.organizer_id !== req.user?.id && (req.user as any)?.role !== 'owner') {
       return res.status(403).json({ message: 'Not authorized to update this event' });
+    }
+
+    if (status === 'published' && !e.is_approved && (req.user as any)?.role !== 'owner') {
+      return res.status(403).json({ message: 'Event approval is required before publishing' });
     }
 
     await db.update('events', req.params.id, { status });
@@ -515,18 +526,18 @@ export const getSimilarEvents = async (req: Request, res: Response) => {
     const e = currentEvent as any;
     const tags = e.tags || [];
 
-    let supabaseQuery = getSupabase()
-      .from('events')
-      .select('*, organizer:organizer_id(first_name, last_name)')
-      .neq('id', req.params.id)
-      .or(`category.eq.${e.category},tags.cs.{${tags.join(',')}}`)
-      .eq('status', 'published')
-      .eq('is_approved', true)
-      .gte('date', new Date().toISOString())
-      .order('date', { ascending: true })
-      .limit(6);
-
-    const { data: similarEvents } = await supabaseQuery;
+    const result = await db.query(
+      `SELECT id FROM events
+       WHERE id <> $1 AND (category = $2 OR tags && $3::text[])
+         AND status = 'published' AND is_approved = true AND date >= NOW()
+       ORDER BY date ASC LIMIT 6`,
+      [req.params.id, e.category, tags],
+    );
+    const similar = await db.find('events', { id: result.rows.map(row => row.id) }, {
+      select: '*, organizer:organizer_id(first_name, last_name)',
+    });
+    const byId = new Map(similar.map((event: any) => [event.id, event]));
+    const similarEvents = result.rows.map(row => byId.get(row.id)).filter(Boolean);
 
     res.json({
       success: true,
@@ -586,14 +597,16 @@ export const getPastEvents = async (req: Request, res: Response) => {
   try {
     const now = new Date().toISOString();
 
-    const supabaseQuery = getSupabase()
-      .from('events')
-      .select('*, organizer:organizer_id(first_name, last_name, agency_details)')
-      .eq('is_approved', true)
-      .or(`date.lt.${now},end_date.lt.${now},status.eq.completed`)
-      .order('date', { ascending: false });
-
-    const { data: events } = await supabaseQuery;
+    const result = await db.query(
+      `SELECT id FROM events WHERE is_approved = true
+       AND (date < $1 OR end_date < $1 OR status = 'ended') ORDER BY date DESC`,
+      [now],
+    );
+    const found = await db.find('events', { id: result.rows.map(row => row.id) }, {
+      select: '*, organizer:organizer_id(first_name, last_name, agency_details)',
+    });
+    const byId = new Map(found.map((event: any) => [event.id, event]));
+    const events = result.rows.map(row => byId.get(row.id)).filter(Boolean);
 
     res.json({ success: true, events });
   } catch (error) {

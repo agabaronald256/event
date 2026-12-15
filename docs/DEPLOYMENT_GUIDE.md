@@ -1,280 +1,93 @@
-# Deployment Guide - Evince Events Platform
-
-## Overview
-This guide covers deploying the Evince Events platform with automatic synchronization from your GitHub repository.
+# Deployment guide
 
 ## Architecture
-- **Frontend**: React app deployed on Vercel
-- **Backend**: Node.js API deployed on Railway
-- **Database**: MongoDB Atlas (already configured)
-- **Auto-sync**: GitHub integration for both platforms
 
----
+- Frontend: Vite static build deployed to Vercel
+- API: Express service deployed to Render or Railway
+- Database: private PostgreSQL instance
+- Payments: Flutterwave
+- Email: SMTP provider
 
-## Prerequisites
+The application is not production ready until the existing Supabase data has been imported and reconciled. See [PostgreSQL setup](POSTGRES_SETUP.md).
 
-1. **GitHub Repository**
-   - Push your code to GitHub
-   - Ensure both frontend and backend folders are in the repo
+## API environment
 
-2. **Accounts Needed**
-   - GitHub account
-   - Vercel account (free tier available)
-   - Railway account (free tier available)
-   - MongoDB Atlas (already set up)
+Configure these values in the API host's secret/environment settings:
 
----
-
-## Step 1: Prepare for Deployment
-
-### 1.1 Update Package.json Scripts
-
-**Frontend (package.json):**
-```json
-{
-  "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  }
-}
-```
-
-**Backend (package.json):**
-```json
-{
-  "scripts": {
-    "start": "node dist/server.js",
-    "dev": "nodemon src/server.ts",
-    "build": "tsc",
-    "postbuild": "copyfiles -u 1 src/**/*.html dist/"
-  }
-}
-```
-
-### 1.2 Environment Variables
-
-**Frontend (.env.production):**
-```
-REACT_APP_API_URL=https://your-backend-url.railway.app/api
-REACT_APP_FLUTTERWAVE_PUBLIC_KEY=your-flutterwave-public-key
-```
-
-**Backend (Railway Environment Variables):**
-```
+```env
 NODE_ENV=production
-PORT=5000
-MONGODB_URI=mongodb+srv://
-JWT_SECRET=your-jwt-secret
-JWT_EXPIRE=7d
-FRONTEND_URL=https://your-frontend-url.vercel.app
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=your-app-password
-FLUTTERWAVE_PUBLIC_KEY=your-flutterwave-public-key
-FLUTTERWAVE_SECRET_KEY=your-flutterwave-secret-key
-FLUTTERWAVE_ENCRYPTION_KEY=your-flutterwave-encryption-key
+PORT=<provided by host>
+DATABASE_URL=<private PostgreSQL connection string>
+PGSSL=true
+JWT_SECRET=<at least 32 random characters>
+FRONTEND_URL=https://<frontend-domain>
+API_URL=https://<api-domain>
+FLUTTERWAVE_PUBLIC_KEY=<public key>
+FLUTTERWAVE_SECRET_KEY=<secret key>
+FLUTTERWAVE_WEBHOOK_SECRET=<webhook secret hash>
+FLUTTERWAVE_MODE=live
+SMTP_HOST=<smtp host>
+SMTP_PORT=587
+SMTP_EMAIL=<smtp account>
+SMTP_PASSWORD=<smtp password>
+FROM_NAME=Evince Events
+FROM_EMAIL=<verified sender>
 ```
 
----
+Do not place `DATABASE_URL`, `JWT_SECRET`, SMTP credentials, or Flutterwave secret keys in frontend variables. Vite embeds `VITE_*` values into browser code.
 
-## Step 2: Deploy Backend (Railway)
+## Database rollout
 
-### 2.1 Connect to Railway
-1. Go to [railway.app](https://railway.app)
-2. Sign up/login with GitHub
-3. Click "New Project"
-4. Select "Deploy from GitHub repo"
-5. Choose your repository
-6. Select the `backend` folder as root directory
+1. Provision a private PostgreSQL database and app credentials.
+2. Back up and export existing Supabase application tables.
+3. Import and reconcile existing data. Existing Supabase Auth password hashes cannot be reused directly; prepare password resets for imported users.
+4. Apply schema changes once, before routing traffic:
 
-### 2.2 Configure Railway
-1. **Root Directory**: Set to `backend`
-2. **Build Command**: `npm run build`
-3. **Start Command**: `npm start`
-4. **Environment Variables**: Add all backend env vars listed above
+   ```powershell
+   cd backend
+   npm ci
+   $env:DATABASE_URL = "<migration connection string>"
+   $env:PGSSL = "true"
+   npm run db:migrate
+   ```
 
-### 2.3 Auto-Deploy Setup
-- Railway automatically deploys on every push to main branch
-- Configure branch in Railway dashboard if needed
-- Enable PR previews for testing
+5. Verify row counts, foreign keys, order totals, issued tickets, and payment records against the source backup.
+6. Create the first owner using `OWNER_EMAIL` and `OWNER_PASSWORD` with `npm run setup`.
+7. Configure the API host's `DATABASE_URL` and secrets.
 
----
+The schema runner is repeatable and tracks each numbered SQL file in `schema_migrations`. Do not run it against production until the backup and import are ready.
 
-## Step 3: Deploy Frontend (Vercel)
+## API host
 
-### 3.1 Connect to Vercel
-1. Go to [vercel.com](https://vercel.com)
-2. Sign up/login with GitHub
-3. Click "New Project"
-4. Import your GitHub repository
-5. Set root directory to `frontend`
+For Render, use the included `backend/render.yaml` with root directory `backend`, build command `npm install && npm run build`, and start command `npm start`. Add all required secrets and set `DATABASE_URL` to the private PostgreSQL address. Health checks use `/api/health`.
 
-### 3.2 Configure Vercel
-1. **Framework Preset**: Create React App
-2. **Root Directory**: `frontend`
-3. **Build Command**: `npm run build`
-4. **Output Directory**: `build`
-5. **Install Command**: `npm install`
+For Railway, use the `backend/railway.json` settings. Set the project root directory to `backend`, add the same environment variables, and use a private PostgreSQL connection.
 
-### 3.3 Environment Variables
-Add these in Vercel dashboard:
-```
-REACT_APP_API_URL=https://your-railway-backend-url.railway.app/api
-REACT_APP_FLUTTERWAVE_PUBLIC_KEY=your-flutterwave-public-key
-```
+Apply database migrations as a controlled one-time step before the new API begins serving production requests. Do not put `npm run db:migrate` in every web service start command when multiple instances may start together.
 
-### 3.4 Auto-Deploy Setup
-- Vercel automatically deploys on every push to main branch
-- Configure production branch in Vercel dashboard
-- Enable preview deployments for PRs
+## Frontend host
 
----
+Deploy from the repository root using the checked-in `vercel.json`. It builds `frontend/` with Vite, publishes `frontend/dist`, and rewrites browser routes to `index.html`.
 
-## Step 4: Configure Auto-Sync
+Set the API's `FRONTEND_URL` to the final HTTPS origin. The API's CORS allowlist is exact, so the scheme, host, and port must match the browser origin.
 
-### 4.1 GitHub Webhooks (Automatic)
-Both Vercel and Railway automatically set up webhooks when you connect your repo:
-- **Push to main**: Triggers production deployment
-- **Pull requests**: Creates preview deployments
-- **Branch protection**: Optional but recommended
+For a split Vercel project rooted directly at `frontend/`, use the frontend's Vite defaults instead of the repository-root `vercel.json`: build command `npm run build`, output directory `dist`, and an SPA rewrite to `/index.html`.
 
-### 4.2 Deployment Workflow
-```
-Local Changes → Git Push → GitHub → Auto Deploy
-                                ↓
-                        Vercel (Frontend)
-                        Railway (Backend)
-```
+## Flutterwave
 
----
+- Use test mode and test keys before enabling live mode.
+- Configure the provider webhook URL as `https://<api-domain>/api/payments/webhook/flutterwave`.
+- Set the webhook secret hash in `FLUTTERWAVE_WEBHOOK_SECRET`.
+- Confirm a payment through the API callback and webhook paths, then confirm there is one order, one set of tickets, one inventory change, and one escrow entry.
+- Confirm refund handling and webhook retries with provider test transactions before enabling live payments.
 
-## Step 5: Custom Domain (Optional)
+## Go-live checklist
 
-### 5.1 Frontend Domain
-1. In Vercel dashboard, go to your project
-2. Click "Domains" tab
-3. Add your custom domain (e.g., evinceevents.com)
-4. Configure DNS records as instructed
-
-### 5.2 Backend Domain
-1. In Railway dashboard, go to your project
-2. Click "Settings" → "Domains"
-3. Add custom domain (e.g., api.evinceevents.com)
-4. Configure DNS records
-
----
-
-## Step 6: Database Setup
-
-### 6.1 Create Initial Data
-After deployment, run these commands to set up initial data:
-
-```bash
-# SSH into Railway container or run locally pointing to production DB
-node create-test-users.js
-```
-
-### 6.2 MongoDB Atlas Security
-1. Whitelist Railway's IP addresses
-2. Or use `0.0.0.0/0` for development (not recommended for production)
-
----
-
-## Alternative Deployment Options
-
-### Option 2: Netlify + Heroku
-- **Frontend**: Netlify (similar to Vercel)
-- **Backend**: Heroku (has free tier limitations)
-
-### Option 3: AWS (Advanced)
-- **Frontend**: S3 + CloudFront
-- **Backend**: EC2 or Lambda
-- **Database**: RDS or keep MongoDB Atlas
-
-### Option 4: DigitalOcean App Platform
-- **Full-stack**: Deploy both frontend and backend
-- **Database**: MongoDB Atlas or DigitalOcean Managed Database
-
----
-
-## Monitoring & Maintenance
-
-### 6.1 Monitoring Tools
-- **Railway**: Built-in logs and metrics
-- **Vercel**: Analytics and performance monitoring
-- **MongoDB Atlas**: Database monitoring
-
-### 6.2 Backup Strategy
-- **Database**: MongoDB Atlas automatic backups
-- **Code**: GitHub repository
-- **Environment Variables**: Document separately
-
----
-
-## Troubleshooting
-
-### Common Issues:
-1. **CORS Errors**: Update FRONTEND_URL in backend env
-2. **Database Connection**: Check MongoDB Atlas IP whitelist
-3. **Build Failures**: Check Node.js version compatibility
-4. **Environment Variables**: Ensure all required vars are set
-
-### Debug Commands:
-```bash
-# Check Railway logs
-railway logs
-
-# Check Vercel logs
-vercel logs
-
-# Test API endpoints
-curl https://your-backend-url.railway.app/api/health
-```
-
----
-
-## Security Checklist
-
-- [ ] Environment variables properly set
-- [ ] MongoDB Atlas IP restrictions configured
-- [ ] HTTPS enabled (automatic with Vercel/Railway)
-- [ ] JWT secrets are secure
-- [ ] API rate limiting enabled
-- [ ] CORS properly configured
-
----
-
-## Cost Estimation
-
-### Free Tier Limits:
-- **Vercel**: 100GB bandwidth, unlimited static sites
-- **Railway**: $5/month after free trial, pay-per-use
-- **MongoDB Atlas**: 512MB free tier
-
-### Scaling Considerations:
-- Monitor usage and upgrade plans as needed
-- Consider CDN for static assets
-- Database indexing for performance
-
----
-
-## Next Steps After Deployment
-
-1. **Test all functionality** in production
-2. **Set up monitoring** and alerts
-3. **Configure backup** procedures
-4. **Document** deployment process
-5. **Set up staging** environment for testing
-6. **Configure CI/CD** pipelines if needed
-
----
-
-## Support
-
-For deployment issues:
-- Railway: [railway.app/help](https://railway.app/help)
-- Vercel: [vercel.com/support](https://vercel.com/support)
-- MongoDB Atlas: [mongodb.com/support](https://mongodb.com/support)
+- Source data is backed up, imported, and reconciled.
+- Password-reset communication is ready for imported users.
+- Database and app secrets are set only in host secret stores.
+- PostgreSQL backups and restore procedure are in place.
+- API health endpoint reports PostgreSQL as connected.
+- Exact frontend CORS origin is configured.
+- Flutterwave test flow, webhook retries, ticket issuance, inventory, and refunds are reconciled.
+- Staging checkout and organizer payout records reconcile before live mode is enabled.

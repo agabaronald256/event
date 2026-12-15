@@ -19,7 +19,7 @@ router.post('/register', [
   body('firstName').notEmpty().withMessage('First name is required'),
   body('lastName').notEmpty().withMessage('Last name is required'),
   body('email').isEmail().withMessage('Please provide a valid email'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+  body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
   body('role').isIn(['user', 'agency']).withMessage('Invalid role')
 ], register);
 
@@ -32,8 +32,8 @@ router.post('/logout', logout);
 
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
-router.post('/forgot-password', forgotPassword);
-router.put('/reset-password/:resetToken', resetPassword);
+router.post('/forgot-password', [body('email').isEmail().withMessage('Please provide a valid email')], forgotPassword);
+router.put('/reset-password/:resetToken', [body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters')], resetPassword);
 router.get('/verify-email/:token', verifyEmail);
 
 // CSRF token for payment forms

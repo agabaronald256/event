@@ -15,7 +15,9 @@ import {
   FiAlertCircle,
   FiTag,
   FiUsers,
-  FiMail
+  FiMail,
+  FiMinus,
+  FiPlus
 } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import EventGallery from '../components/Events/EventGallery';
@@ -23,6 +25,7 @@ import EventReviews from '../components/Events/EventReviews';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 const EventDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +33,7 @@ const EventDetails: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [isSaved, setIsSaved] = useState(false);
+  const currency = useSelectedCurrency();
   const [activeSection, setActiveSection] = useState<string>('about');
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [selectedTickets, setSelectedTickets] = useState<{ [id: string]: number }>({});
@@ -65,14 +69,36 @@ const EventDetails: React.FC = () => {
   };
 
   const handleProceedToCheckout = () => {
-    if (!user) {
-      navigate('/login', { state: { from: `/events/${id}` } });
+    const selected = (event?.ticketTypes || [])
+      .filter((ticket: any) => (selectedTickets[ticket.name] || 0) > 0)
+      .map((ticket: any) => ({
+        ticketType: ticket.name,
+        quantity: selectedTickets[ticket.name],
+        price: ticket.price,
+        name: ticket.name
+      }));
+    if (selected.length === 0) {
       return;
     }
-    navigate(`/events/${id}/purchase`, { 
-      state: { selectedTickets } 
+    navigate(`/events/${id}/checkout`, { state: { selectedTickets: selected } });
+  };
+
+  const changeTicketQuantity = (ticket: any, change: number) => {
+    const available = Math.max(0, Number(ticket.quantity || 0) - Number(ticket.sold || 0));
+    setSelectedTickets(current => {
+      const nextQuantity = Math.max(0, Math.min(available, (current[ticket.name] || 0) + change));
+      const next = { ...current };
+      if (nextQuantity === 0) delete next[ticket.name];
+      else next[ticket.name] = nextQuantity;
+      return next;
     });
   };
+
+  const selectedTicketCount = Object.values(selectedTickets).reduce((total, quantity) => total + quantity, 0);
+  const selectedTicketTotal = (event?.ticketTypes || []).reduce(
+    (total: number, ticket: any) => total + Number(ticket.price || 0) * (selectedTickets[ticket.name] || 0),
+    0
+  );
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -422,8 +448,11 @@ const EventDetails: React.FC = () => {
                     <div className="space-y-4">
                       {event.ticketTypes && event.ticketTypes.length > 0 ? (
                         <div className="space-y-4">
-                          {event.ticketTypes.map((ticket: any, index: number) => (
-                            <div key={index} className="border-b border-gray-200 pb-4 last:border-0">
+                          {event.ticketTypes.map((ticket: any, index: number) => {
+                            const available = Math.max(0, Number(ticket.quantity || 0) - Number(ticket.sold || 0));
+                            const quantity = selectedTickets[ticket.name] || 0;
+                            return (
+                            <div key={ticket.id || ticket.name || index} className="border-b border-gray-200 pb-4 last:border-0">
                               <div className="flex justify-between items-start mb-2">
                                 <div className="flex-1">
                                   <h4 className="font-medium text-gray-900">{ticket.name}</h4>
@@ -440,20 +469,31 @@ const EventDetails: React.FC = () => {
                                 </div>
                                 <div className="text-right ml-4">
                                   <div className="font-bold text-lg text-gray-900">
-                                    {ticket.price === 0 ? 'FREE' : formatUsingSelectedCurrency(ticket.price)}
+                                    {ticket.price === 0 ? 'FREE' : formatUsingSelectedCurrency(ticket.price, {}, currency)}
                                   </div>
                                   <p className="text-xs text-gray-500">
-                                    {ticket.quantity - ticket.sold} left
+                                    {available} left
                                   </p>
                                 </div>
                               </div>
+                              <div className="mt-4 flex items-center justify-between">
+                                <span className="text-sm text-gray-500">Quantity</span>
+                                <div className="inline-flex items-center gap-3 rounded-full border border-gray-200 p-1">
+                                  <button type="button" aria-label={`Remove one ${ticket.name} ticket`} onClick={() => changeTicketQuantity(ticket, -1)} disabled={quantity === 0} className="flex h-9 w-9 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"><FiMinus /></button>
+                                  <span className="min-w-5 text-center font-semibold tabular-nums">{quantity}</span>
+                                  <button type="button" aria-label={`Add one ${ticket.name} ticket`} onClick={() => changeTicketQuantity(ticket, 1)} disabled={quantity >= available} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-800 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"><FiPlus /></button>
+                                </div>
+                              </div>
                             </div>
-                          ))}
+                          );})}
                           <button
                             onClick={handleProceedToCheckout}
-                            className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 px-6 rounded-lg font-medium transition-colors mt-4"
+                            disabled={selectedTicketCount === 0}
+                            className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 px-6 rounded-lg font-semibold transition-colors mt-4 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
                           >
-                            {t('getTickets')}
+                            {selectedTicketCount > 0
+                              ? `Continue with ${selectedTicketCount} ticket${selectedTicketCount === 1 ? '' : 's'} · ${formatUsingSelectedCurrency(selectedTicketTotal, {}, currency)}`
+                              : 'Select tickets to continue'}
                           </button>
                         </div>
                       ) : (

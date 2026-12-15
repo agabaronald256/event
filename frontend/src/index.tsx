@@ -9,6 +9,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import './index.css';
 import './i18n';
 import { refreshFxRates } from './utils/format';
+import { normalizeApiPayload } from './utils/eventAdapter';
 
 const apiBase = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
 if (apiBase) {
@@ -49,7 +50,10 @@ axios.interceptors.request.use(async config => {
   return config;
 });
 
-axios.interceptors.response.use(null, async error => {
+axios.interceptors.response.use(response => {
+  response.data = normalizeApiPayload(response.data);
+  return response;
+}, async error => {
   if (error.response?.status === 403 && error.response?.data?.message?.includes('CSRF')) {
     csrfToken = null;
     const config = error.config;

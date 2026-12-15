@@ -24,6 +24,8 @@ interface OrganizerEarnings {
 
 class EscrowService {
   async createEscrowTransaction(order: Order, event: Event): Promise<EscrowTransaction> {
+    const previous = await db.findOne<EscrowTransaction>('escrow_transactions', { order_id: order.id });
+    if (previous) return previous;
     const organizer = await db.findById<User>('users', event.organizer_id);
     if (!organizer) {
       throw new Error('Organizer not found');
@@ -36,7 +38,9 @@ class EscrowService {
     const paymentProcessingFee = order.fees;
     const netAmount = grossAmount - platformCommission - paymentProcessingFee;
 
-    const escrow = await db.create<EscrowTransaction>('escrow_transactions', {
+    let escrow: EscrowTransaction | null;
+    try {
+      escrow = await db.create<EscrowTransaction>('escrow_transactions', {
       order_id: order.id,
       event_id: event.id,
       organizer_id: event.organizer_id,
@@ -52,7 +56,14 @@ class EscrowService {
       paid_out_at: null,
       payout_reference: null,
       event_date: event.date
-    });
+      });
+    } catch (error: any) {
+      if (error.code === '23505') {
+        const concurrent = await db.findOne<EscrowTransaction>('escrow_transactions', { order_id: order.id });
+        if (concurrent) return concurrent;
+      }
+      throw error;
+    }
 
     if (!escrow) {
       throw new Error('Failed to create escrow transaction');

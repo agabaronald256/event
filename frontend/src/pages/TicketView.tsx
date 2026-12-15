@@ -17,6 +17,7 @@ import {
 } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 interface TicketData {
   _id: string;
@@ -61,6 +62,7 @@ interface TicketData {
 }
 
 const TicketView: React.FC = () => {
+  const currency = useSelectedCurrency();
   const { ticketId } = useParams<{ ticketId: string }>();
   const [showQRCode, setShowQRCode] = useState(false);
   const [downloadFormat, setDownloadFormat] = useState<'pdf' | 'image'>('pdf');
@@ -302,7 +304,7 @@ const TicketView: React.FC = () => {
                     <div className="flex justify-between">
                       <span className="text-neutral-600">Total Price</span>
                       <span className="font-medium text-success">
-                        {formatUsingSelectedCurrency(ticket.totalPrice)}
+                        {formatUsingSelectedCurrency(ticket.totalPrice, {}, currency)}
                       </span>
                     </div>
                     <div className="flex justify-between">

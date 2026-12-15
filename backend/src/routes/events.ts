@@ -17,7 +17,7 @@ import {
   getPastEvents
 } from '../controllers/eventController';
 import { scanTicket, getScanStats } from '../controllers/ticketController';
-import { protect, authorize, checkAgencyApproval } from '../middleware/auth';
+import { protect, optionalProtect, authorize, checkAgencyApproval } from '../middleware/auth';
 import { checkEventCreationLimit } from '../middleware/planEnforcement';
 
 const router = express.Router();
@@ -25,7 +25,7 @@ const router = express.Router();
 import { uploadEventImages, uploadEventImagesWithFeatured } from '../middleware/upload';
 
 router.route('/')
-  .get(getEvents)
+  .get(optionalProtect, getEvents)
   .post(protect, authorize('agency'), checkAgencyApproval, checkEventCreationLimit, uploadEventImagesWithFeatured, createEvent);
 
 // Special routes MUST come before /:id to avoid conflicts

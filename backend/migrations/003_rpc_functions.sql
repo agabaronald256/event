@@ -1,7 +1,7 @@
 -- =============================================================
 -- Migration 003: RPC Functions
 -- PostgreSQL functions for aggregation pipelines
--- Called via supabase.rpc('function_name', params)
+-- Called via the backend PostgreSQL query layer.
 -- =============================================================
 
 -- Sum escrow net amounts grouped by status

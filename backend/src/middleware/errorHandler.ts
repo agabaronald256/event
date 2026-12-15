@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import { PostgrestError } from '@supabase/supabase-js';
 import { getLogger } from '../utils/logger';
 
 const log = getLogger('errorHandler.ts');
@@ -13,8 +12,8 @@ interface CustomError extends Error {
 export const errorHandler = (err: CustomError, req: Request, res: Response, next: NextFunction) => {
   log.error('Unhandled error', { error: err });
 
-  if (err.name === 'PostgrestError') {
-    const pgError = err as any;
+  if (err.code) {
+    const pgError = err;
     if (pgError.code === '23505') {
       return res.status(409).json({
         success: false,
@@ -42,13 +41,6 @@ export const errorHandler = (err: CustomError, req: Request, res: Response, next
     return res.status(400).json({
       success: false,
       error: pgError.message || 'Database error',
-    });
-  }
-
-  if (err.name === 'AuthApiError') {
-    return res.status(401).json({
-      success: false,
-      error: err.message || 'Authentication error',
     });
   }
 

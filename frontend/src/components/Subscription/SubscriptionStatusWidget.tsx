@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
 import { FiCreditCard, FiAlertCircle, FiCheckCircle, FiClock } from 'react-icons/fi';
 
 interface Subscription {
@@ -20,10 +21,8 @@ const SubscriptionStatusWidget: React.FC = () => {
 
   const fetchSubscription = async () => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/current`, {
-        credentials: 'include'
-      });
-      const data = await response.json();
+      const response = await axios.get('/api/subscriptions/current');
+      const data = response.data;
       
       if (data.success && data.subscription) {
         setSubscription(data.subscription);

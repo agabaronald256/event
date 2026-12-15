@@ -6,31 +6,19 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Primary Colors (Orange - Eventbrite-inspired)
+        // Evince brand palette
         primary: {
-          50: '#FFF7ED',
-          100: '#FFEDD5',
-          200: '#FED7AA',
-          300: '#FDBA74',
-          400: '#FB923C',
-          500: '#F97316',
-          600: '#EA580C',
-          700: '#C2410C',
-          800: '#9A3412',
-          900: '#7C2D12',
+          50: '#FFF5F0', 100: '#FFE8DC', 200: '#FBCDB7', 300: '#F4A681', 400: '#EB7D4E',
+          500: '#E65324', 600: '#D9471C', 700: '#B83A17', 800: '#913117', 900: '#702A18',
         },
-        // Neutral Colors
+        // Cool, low-contrast neutral surfaces
         neutral: {
-          50: '#FAFAFA',
-          100: '#F5F5F5',
-          200: '#E5E5E5',
-          300: '#D4D4D4',
-          400: '#A3A3A3',
-          500: '#737373',
-          600: '#525252',
-          700: '#404040',
-          800: '#262626',
-          900: '#171717',
+          50: '#F7F8F9', 100: '#EEF1F3', 200: '#E1E6E9', 300: '#CCD4DA', 400: '#A6B1BA',
+          500: '#788692', 600: '#5D6B78', 700: '#43515E', 800: '#293744', 900: '#17232F',
+        },
+        gray: {
+          50: '#F7F8F9', 100: '#EEF1F3', 200: '#E1E6E9', 300: '#CCD4DA', 400: '#A6B1BA',
+          500: '#788692', 600: '#5D6B78', 700: '#43515E', 800: '#293744', 900: '#17232F',
         },
         // Semantic Colors
         success: '#10B981',
@@ -39,8 +27,8 @@ module.exports = {
         info: '#3B82F6',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Manrope', 'DM Sans', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         xs: '0.75rem',      // 12px
@@ -90,11 +78,11 @@ module.exports = {
         full: '9999px',
       },
       boxShadow: {
-        sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        base: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
-        md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-        lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-        xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+        sm: '0 2px 6px rgba(23, 35, 47, 0.05)',
+        base: '0 4px 12px rgba(23, 35, 47, 0.06)',
+        md: '0 10px 24px rgba(23, 35, 47, 0.08)',
+        lg: '0 16px 36px rgba(23, 35, 47, 0.10)',
+        xl: '0 24px 48px rgba(23, 35, 47, 0.13)',
       },
       transitionDuration: {
         150: '150ms',

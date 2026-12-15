@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 import {
   FiCheck,
   FiStar,
@@ -30,6 +31,7 @@ interface SubscriptionPlans {
 }
 
 const AgencyPayment: React.FC = () => {
+  const currency = useSelectedCurrency();
   const [selectedPlan, setSelectedPlan] = useState<string>('basic');
   const navigate = useNavigate();
 
@@ -134,7 +136,7 @@ const AgencyPayment: React.FC = () => {
                 <div className="text-center mb-6">
                   <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
                   <div className="text-4xl font-bold text-orange-600 mb-2">
-                    {formatUsingSelectedCurrency(plan.price)}
+                    {formatUsingSelectedCurrency(plan.price, {}, currency)}
                   </div>
                   <p className="text-gray-600">per month</p>
                 </div>
@@ -176,7 +178,7 @@ const AgencyPayment: React.FC = () => {
                   {plans[selectedPlan as keyof SubscriptionPlans].name}
                 </span>
                 <span className="text-2xl font-bold text-orange-600">
-                  UGX {plans[selectedPlan as keyof SubscriptionPlans].price.toLocaleString()}
+                  {formatUsingSelectedCurrency(plans[selectedPlan as keyof SubscriptionPlans].price, {}, currency)}
                 </span>
               </div>
               <p className="text-sm text-gray-600 mt-2">

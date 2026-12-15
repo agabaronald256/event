@@ -50,7 +50,7 @@ export interface User {
   first_name: string;
   last_name: string;
   email: string;
-  role: 'owner' | 'agency' | 'user';
+  role: 'owner' | 'admin' | 'agency' | 'user';
   phone: string | null;
   avatar: string | null;
   is_verified: boolean;
@@ -82,7 +82,10 @@ export interface Event {
   id: string;
   title: string;
   description: string;
-  category: 'music' | 'sports' | 'business' | 'technology' | 'arts' | 'food' | 'health' | 'education' | 'other';
+  category: 'music' | 'sports' | 'business' | 'technology' | 'arts' | 'food' | 'health' | 'education' | 'other'
+    | 'Music' | 'Sports' | 'Arts & Culture' | 'Business' | 'Food & Drink' | 'Health & Wellness'
+    | 'Technology' | 'Education' | 'Community' | 'Nightlife' | 'Fashion' | 'Film & Media'
+    | 'Charity' | 'Religion' | 'Family' | 'Other';
   event_type: 'physical' | 'online' | 'hybrid';
   date: string;
   end_date: string | null;
@@ -161,6 +164,9 @@ export interface Order {
   subtotal: number;
   fees: number;
   total: number;
+  subtotal_ugx: number | null;
+  fees_ugx: number | null;
+  total_ugx: number | null;
   currency: string;
   exchange_rate: number | null;
   payment_method: 'card' | 'mobile_money' | 'bank_transfer';

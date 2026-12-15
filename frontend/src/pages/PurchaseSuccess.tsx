@@ -4,10 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { FiCheck, FiCalendar, FiMapPin, FiClock, FiDownload, FiMail, FiShare2, FiInfo } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
-import { formatUsingSelectedCurrency, formatCurrency, getSelectedCurrency, convertFromUGX } from '../utils/format';
+import { formatUsingSelectedCurrency, formatCurrency, convertFromUGX } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 const PurchaseSuccess: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
+  const selectedCurrency = useSelectedCurrency();
   
   const { data: order, isLoading } = useQuery({
     queryKey: ['order', orderId],
@@ -61,8 +63,6 @@ const PurchaseSuccess: React.FC = () => {
   }
 
   const eventDate = new Date(order.event.date);
-  const selectedCurrency = getSelectedCurrency();
-
   // Calculate fee breakdown
   const calculateFees = () => {
     const subtotal = order.subtotal || 0;

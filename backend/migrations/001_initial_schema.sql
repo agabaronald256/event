@@ -1,6 +1,5 @@
 -- =============================================================
--- Migration 001: Initial Schema
--- Evince Events: MongoDB → Supabase Migration
+-- Migration 001: Initial standalone PostgreSQL schema
 -- =============================================================
 
 -- Enable UUID generation and pgcrypto for gen_random_uuid()
@@ -146,7 +145,8 @@ CREATE TABLE tickets (
   currency TEXT NOT NULL DEFAULT 'UGX',
   status ticket_status NOT NULL DEFAULT 'active',
   ticket_number TEXT NOT NULL UNIQUE,
-  qr_code TEXT NOT NULL UNIQUE,
+  qr_code TEXT NOT NULL,
+  qr_code_hash TEXT GENERATED ALWAYS AS (md5(qr_code)) STORED,
   check_in_data JSONB DEFAULT '{"checkedIn":false}'::jsonb,
   is_used BOOLEAN NOT NULL DEFAULT false,
   used_at TIMESTAMPTZ,
@@ -158,7 +158,7 @@ CREATE TABLE tickets (
 
 CREATE INDEX idx_tickets_event_user ON tickets (event_id, user_id);
 CREATE INDEX idx_tickets_ticket_number ON tickets (ticket_number);
-CREATE INDEX idx_tickets_qr_code ON tickets (qr_code);
+CREATE INDEX idx_tickets_qr_code_hash ON tickets (qr_code_hash);
 CREATE INDEX idx_tickets_status ON tickets (status);
 CREATE INDEX idx_tickets_checkin ON tickets ((check_in_data->>'checkedIn'));
 CREATE INDEX idx_tickets_checkin_time ON tickets ((check_in_data->>'checkInTime') DESC);

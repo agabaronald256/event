@@ -31,6 +31,11 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    const eventRecord = event as any;
+    if (eventRecord.status !== 'published' || !eventRecord.is_approved) {
+      return res.status(400).json({ success: false, message: 'Event is not available for registration' });
+    }
+
     if (!Array.isArray(ticketsReq) || ticketsReq.length === 0) {
       return res.status(400).json({ 
         success: false, 
@@ -39,7 +44,10 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
     }
 
     for (const t of ticketsReq) {
-      const type = (event as any).ticket_types.find((tt: any) => tt.name === t.ticketType);
+      if (!Number.isInteger(t.quantity) || t.quantity < 1 || t.quantity > 10) {
+        return res.status(400).json({ success: false, message: 'Ticket quantities must be whole numbers between 1 and 10' });
+      }
+      const type = eventRecord.ticket_types.find((tt: any) => tt.name === t.ticketType);
       if (!type) {
         return res.status(404).json({ 
           success: false, 
@@ -47,7 +55,7 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
         });
       }
       
-      if (type.price > 0) {
+      if (type.price > 0 || type.isActive === false) {
         return res.status(400).json({ 
           success: false, 
           message: `Ticket type ${t.ticketType} is not free. Please use the payment flow.` 
@@ -64,96 +72,88 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
 
     const orderNumber = `ORD-FREE-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
 
-    const order = await db.create('orders', {
-      event_id: eventId,
-      user_id: req.user.id,
-      customer_info: {
-        firstName: customerInfoReq?.firstName || req.user.first_name || '',
-        lastName: customerInfoReq?.lastName || req.user.last_name || '',
-        email: customerInfoReq?.email || req.user.email || '',
-        phone: customerInfoReq?.phone || req.user.phone || ''
-      },
-      tickets: ticketsReq.map((t: any) => {
-        const type = (event as any).ticket_types.find((tt: any) => tt.name === t.ticketType);
-        return { 
-          ticketType: t.ticketType, 
-          quantity: t.quantity, 
-          price: 0,
-          name: type.name 
-        };
-      }),
-      subtotal: 0,
-      fees: 0,
-      total: 0,
-      payment_method: 'mobile_money',
-      payment_status: 'completed',
-      status: 'confirmed',
-      order_number: orderNumber
+    const customerInfo = {
+      firstName: customerInfoReq?.firstName || req.user.first_name || '',
+      lastName: customerInfoReq?.lastName || req.user.last_name || '',
+      email: customerInfoReq?.email || req.user.email || '',
+      phone: customerInfoReq?.phone || req.user.phone || '',
+    };
+    const ticketMetadata = ticketsReq.map((t: any) => {
+      const type = eventRecord.ticket_types.find((tt: any) => tt.name === t.ticketType);
+      return { ticketType: t.ticketType, quantity: t.quantity, price: 0, name: type.name };
     });
-
-    const updatedTicketTypes = (event as any).ticket_types.map((tt: any) => {
-      const ticketReq = ticketsReq.find((t: any) => t.ticketType === tt.name);
-      if (ticketReq) {
-        return { ...tt, sold: tt.sold + ticketReq.quantity };
-      }
-      return tt;
-    });
-
-    await db.update('events', eventId, { ticket_types: updatedTicketTypes });
-
-    const createdTickets = [];
+    const qrCodes: string[] = [];
+    let qrTicketOrdinal = 0;
     for (const t of ticketsReq) {
-      const type = (event as any).ticket_types.find((tt: any) => tt.name === t.ticketType);
-      
       for (let i = 0; i < t.quantity; i++) {
+        qrTicketOrdinal++;
+        const ticketNumber = `${orderNumber}-${qrTicketOrdinal}`;
         const qrData = {
-          ticketId: `${orderNumber}-${t.ticketType}-${i + 1}`,
+          ticketId: ticketNumber,
+          ticketNumber,
           eventId,
-          userId: req.user.id,
-          ticketType: t.ticketType,
-          quantity: 1
         };
-        
-        const qrCode = await QRCode.toDataURL(JSON.stringify(qrData));
-        
-        const ticket = await db.create('tickets', {
-          event_id: eventId,
-          user_id: req.user.id,
-          order_id: order!.id,
-          ticket_type: t.ticketType,
-          quantity: 1,
-          total_price: 0,
-          status: 'active',
-          payment_id: order!.id,
-          qr_code: qrCode,
-          customer_info: {
-            firstName: customerInfoReq?.firstName || req.user.first_name || '',
-            lastName: customerInfoReq?.lastName || req.user.last_name || '',
-            email: customerInfoReq?.email || req.user.email || '',
-            phone: customerInfoReq?.phone || req.user.phone || ''
-          },
-          is_used: false,
-          ticket_number: `${orderNumber}-${i + 1}`,
-          check_in_data: { checkedIn: false }
-        }, '*, event:event_id(*), user:user_id(*)');
-        
-        createdTickets.push(ticket);
+        qrCodes.push(await QRCode.toDataURL(JSON.stringify(qrData), {
+          errorCorrectionLevel: 'M', width: 512, margin: 4,
+        }));
       }
     }
+
+    const registration = await db.transaction(async client => {
+      const locked = await client.query('SELECT * FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const currentEvent = locked.rows[0] as any;
+      if (!currentEvent || currentEvent.status !== 'published' || !currentEvent.is_approved) throw new Error('Event is not available for registration');
+      const updatedTicketTypes = [...currentEvent.ticket_types];
+      for (const ticketReq of ticketsReq) {
+        const typeIndex = updatedTicketTypes.findIndex((tt: any) => tt.name === ticketReq.ticketType);
+        const type = updatedTicketTypes[typeIndex];
+        if (!type || type.price !== 0 || type.isActive === false) throw new Error(`Ticket type ${ticketReq.ticketType} is not available as a free ticket`);
+        if (type.sold + ticketReq.quantity > type.quantity) throw new Error(`Not enough tickets available for ${ticketReq.ticketType}`);
+        updatedTicketTypes[typeIndex] = { ...type, sold: type.sold + ticketReq.quantity };
+      }
+      const orderResult = await client.query(
+        `INSERT INTO orders (event_id, user_id, customer_info, tickets, subtotal, fees, total,
+          currency, exchange_rate, payment_method, payment_status, status, payment_gateway, order_number)
+         VALUES ($1, $2, $3::jsonb, $4::jsonb, 0, 0, 0, 'UGX', 1, 'mobile_money', 'completed', 'confirmed', 'flutterwave', $5)
+         RETURNING id`,
+        [eventId, req.user!.id, JSON.stringify(customerInfo), JSON.stringify(ticketMetadata), orderNumber],
+      );
+      const orderId = orderResult.rows[0].id;
+      await client.query('UPDATE events SET ticket_types = $2::jsonb, updated_at = NOW() WHERE id = $1', [eventId, JSON.stringify(updatedTicketTypes)]);
+      const createdTickets = [];
+      let qrIndex = 0;
+      let ticketIndex = 0;
+      for (const ticketReq of ticketsReq) {
+        for (let i = 0; i < ticketReq.quantity; i++) {
+          ticketIndex++;
+          const result = await client.query(
+            `INSERT INTO tickets (event_id, user_id, order_id, ticket_type, quantity, total_price,
+              currency, status, ticket_number, qr_code, check_in_data, is_used, payment_id, customer_info)
+             VALUES ($1, $2, $3, $4, 1, 0, 'UGX', 'active', $5, $6, '{"checkedIn":false}'::jsonb,
+              false, $3, $7::jsonb) RETURNING *`,
+            [eventId, req.user!.id, orderId, ticketReq.ticketType, `${orderNumber}-${ticketIndex}`, qrCodes[qrIndex++], JSON.stringify(customerInfo)],
+          );
+          createdTickets.push(result.rows[0]);
+        }
+      }
+      const completeOrder = await client.query('UPDATE orders SET qr_codes = $2::jsonb WHERE id = $1 RETURNING *', [orderId, JSON.stringify(qrCodes)]);
+      return { order: completeOrder.rows[0], event: currentEvent, tickets: createdTickets };
+    });
+    const createdTickets = registration.tickets;
 
     try {
       const emailService = new EmailService();
       await emailService.sendEmail({
         to: req.user.email || '',
-        subject: `Registration Confirmed - ${(event as any).title}`,
+        subject: `Registration Confirmed - ${registration.event.title}`,
         template: 'ticket-confirmation',
         data: {
           firstName: req.user.first_name,
-          eventTitle: (event as any).title,
-          eventDate: new Date((event as any).date).toLocaleDateString(),
-          eventTime: (event as any).time,
-          venueName: (event as any).location?.venue,
-          venueAddress: `${(event as any).location?.address}, ${(event as any).location?.city}`,
+          eventTitle: registration.event.title,
+          eventDate: new Date(registration.event.date).toLocaleDateString(),
+          eventTime: registration.event.time,
+          venueName: registration.event.location?.venue,
+          venueAddress: `${registration.event.location?.address}, ${registration.event.location?.city}`,
           ticketCount: createdTickets.length,
           orderNumber: orderNumber,
           totalAmount: 'FREE',
@@ -175,7 +175,7 @@ export const registerForFreeEvent = async (req: AuthRequest, res: Response) => {
       success: true,
       message: 'Registration successful!',
       tickets: createdTickets,
-      orderId: order!.id,
+      orderId: registration.order.id,
       orderNumber: orderNumber
     });
   } catch (error: any) {

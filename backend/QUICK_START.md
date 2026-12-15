@@ -1,146 +1,50 @@
-# Quick Start Guide - Evince Events Backend
+# Backend quick start
 
-## Prerequisites
+## Requirements
 
-- Node.js (v16 or higher)
-- MongoDB Atlas account (or local MongoDB)
-- Flutterwave account (for payments)
+- Node.js 20+
+- PostgreSQL 14+
+- Flutterwave test credentials for payment initiation
 
-## Setup Steps
+## Configure PostgreSQL and API secrets
 
-### 1. Install Dependencies
+Copy `.env.example` to `.env`, then set:
 
-```bash
-cd backend
-npm install
+```env
+DATABASE_URL=postgresql://evince:password@localhost:5432/evince_events
+JWT_SECRET=replace-with-at-least-32-random-characters
+FRONTEND_URL=http://localhost:3000
 ```
 
-### 2. Configure Environment Variables
+Set `PGSSL=true` for a hosted PostgreSQL connection that requires TLS. Add Flutterwave keys to try payments and SMTP settings to send account and ticket emails.
 
-Your `.env` file is already set up, but you need to get the webhook secret:
+## Install and initialize
 
-1. Log in to [Flutterwave Dashboard](https://dashboard.flutterwave.com/)
-2. Go to **Settings** → **Webhooks**
-3. Copy the **"Secret Hash"**
-4. Update `.env`:
-   ```env
-   FLUTTERWAVE_WEBHOOK_SECRET=paste-your-secret-hash-here
-   ```
-
-### 3. Verify Configuration
-
-Test that environment variables load correctly:
-
-```bash
-node test-env-loading.js
-```
-
-You should see all ✅ checkmarks.
-
-### 4. Test Flutterwave Connection
-
-```bash
-npx ts-node test-payment-adapter.ts
-```
-
-You should see:
-- ✓ Adapter initialized
-- ✓ Payment initiated successfully
-
-### 5. Build TypeScript
-
-```bash
-npm run build
-```
-
-### 6. Start Development Server
-
-```bash
+```powershell
+npm ci
+npm run db:migrate
+$env:OWNER_EMAIL = "owner@example.com"
+$env:OWNER_PASSWORD = "use-a-long-unique-password"
+npm run setup
+Remove-Item Env:OWNER_EMAIL, Env:OWNER_PASSWORD
 npm run dev
 ```
 
-The server should start on `http://localhost:5000`
+The API starts at `http://localhost:5000`. Check `/api/health` for API and database readiness.
 
-## Verify Everything Works
+## Local demo events
 
-### Test 1: Server Health
-Open your browser and go to:
-```
-http://localhost:5000/
-```
+To populate a local database with two image-backed sample events in each platform category, run:
 
-### Test 2: Run All Tests
-
-```bash
-# Test escrow logic
-npx ts-node test-escrow-logic.ts
-
-# Test payout logic
-npx ts-node test-payout-logic.ts
-
-# Test refund logic
-npx ts-node test-refund-logic.ts
-
-# Test email templates
-npx ts-node test-email-templates.ts
-
-# Test payment adapter
-npx ts-node test-payment-adapter.ts
+```powershell
+npm run db:migrate
+npm run seed:demo-events
 ```
 
-All tests should pass ✅
+The seed is safe to rerun, uses remote Unsplash event photos, and refuses production or non-local database targets.
 
-## Common Commands
+## Production
 
-```bash
-# Development (with auto-reload)
-npm run dev
+Build with `npm run build` and start with `npm start`. Run `npm run db:migrate` once as a controlled deployment step before the API starts using a new schema. Do not put migrations in each web process's startup command.
 
-# Build TypeScript
-npm run build
-
-# Start production server
-npm start
-
-# Test environment variables
-node test-env-loading.js
-
-# Test Flutterwave config
-npx ts-node test-payment-adapter.ts
-```
-
-## Troubleshooting
-
-If you see: **"FLUTTERWAVE_SECRET_KEY is not configured"**
-
-1. Stop the server (Ctrl+C)
-2. Run: `node test-env-loading.js`
-3. If any variables show ❌, update your `.env` file
-4. Restart: `npm run dev`
-
-See [TROUBLESHOOTING_ENV_ISSUES.md](./TROUBLESHOOTING_ENV_ISSUES.md) for detailed help.
-
-## Next Steps
-
-1. ✅ Get webhook secret from Flutterwave dashboard
-2. ✅ Update `.env` with the webhook secret
-3. ✅ Restart the server
-4. ✅ Test payment flow
-5. ✅ Configure webhook URL in Flutterwave dashboard
-
-## Important Notes
-
-- **Always use `test` mode** during development
-- **Never commit `.env`** to version control
-- **Restart server** after changing `.env`
-- **Use live keys** only in production
-
-## Support
-
-- [Flutterwave Credentials Guide](./FLUTTERWAVE_CREDENTIALS_GUIDE.md)
-- [Troubleshooting Guide](./TROUBLESHOOTING_ENV_ISSUES.md)
-- [Environment Variables](./ENVIRONMENT_VARIABLES.md)
-
----
-
-**Ready to go!** 🚀
+The migrations create schema only. They do not copy Supabase data or seed demo users. Read [PostgreSQL setup](../docs/POSTGRES_SETUP.md) before switching an existing deployment.

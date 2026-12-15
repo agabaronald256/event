@@ -16,13 +16,13 @@ const Card: React.FC<CardProps> = ({
   ...props
 }) => {
   // Base styles
-  const baseStyles = 'rounded-xl transition-all duration-200 ease-in-out';
+  const baseStyles = 'rounded-2xl transition-all duration-200 ease-out';
 
   // Variant styles
   const variantStyles = {
-    default: 'bg-white border border-neutral-200',
-    elevated: 'bg-white shadow-md',
-    glass: 'backdrop-blur-lg bg-white/70 border border-white/20',
+    default: 'bg-white border border-neutral-200 shadow-sm',
+    elevated: 'bg-white border border-neutral-200 shadow-lg shadow-slate-900/[0.06]',
+    glass: 'backdrop-blur-xl bg-white/85 border border-white/70 shadow-lg shadow-slate-900/[0.06]',
   };
 
   // Padding styles
@@ -35,7 +35,7 @@ const Card: React.FC<CardProps> = ({
 
   // Hoverable styles
   const hoverStyles = hoverable
-    ? 'hover:shadow-lg hover:border-neutral-300 hover:-translate-y-1 cursor-pointer'
+    ? 'hover:shadow-lg hover:border-neutral-300 hover:-translate-y-0.5 cursor-pointer'
     : '';
 
   // Combine all styles (filter out empty strings to avoid extra spaces)

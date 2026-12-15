@@ -1,11 +1,16 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import { FiCalendar, FiMapPin, FiShield, FiClock, FiSearch, FiMusic, FiAward, FiFeather, FiBriefcase, FiCoffee, FiHeart, FiCpu, FiBook, FiUsers, FiMoon, FiShoppingBag, FiFilm, FiGift, FiHome, FiGrid as FiGridIcon } from 'react-icons/fi';
+import { FiCalendar, FiMapPin, FiShield, FiClock, FiSearch, FiMusic, FiAward, FiFeather, FiBriefcase, FiCoffee, FiHeart, FiCpu, FiBook, FiUsers, FiMoon, FiShoppingBag, FiFilm, FiGift, FiHome, FiGrid as FiGridIcon, FiArrowUpRight } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
+import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 const Home: React.FC = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const currency = useSelectedCurrency();
+  const navigate = useNavigate();
   const { data: featuredEvents, isLoading } = useQuery({
     queryKey: ['featuredEvents'],
     queryFn: () => axios.get('/api/events/featured').then(res => res.data.events)
@@ -29,40 +34,42 @@ const Home: React.FC = () => {
         </div>
         
         {/* Minimal Content - Focused on Search */}
-        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white w-full">
-          <div className="fade-in space-y-8">
-            {/* Simplified Heading */}
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-white">
-              Discover Events
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 text-center text-white sm:px-6 lg:px-8">
+          <div className="fade-in space-y-7">
+            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-white backdrop-blur-sm">Experiences across Uganda</span>
+            <h1 className="mx-auto max-w-4xl text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
+              Your next story<br className="hidden sm:block" /> starts here.
             </h1>
             
             {/* Minimal Subheading */}
             <p className="text-lg sm:text-xl md:text-2xl text-white/90 max-w-2xl mx-auto font-medium">
-              Find and book amazing experiences
+              Find the events, people and places you’ll be talking about tomorrow.
             </p>
             
             {/* Prominent Search Bar with Glassmorphism */}
             <div className="max-w-3xl mx-auto pt-4">
-              <div className="glass-light rounded-2xl shadow-2xl p-3 border border-white/30">
+              <form className="glass-light rounded-2xl border border-white/40 p-2.5 shadow-2xl sm:p-3" onSubmit={event => { event.preventDefault(); navigate(`/events?q=${encodeURIComponent(searchTerm.trim())}`); }}>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1 relative">
                     <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-neutral-500 w-5 h-5" />
                     <input
                       type="text"
-                      placeholder="Search for events, artists, or venues..."
-                      className="w-full pl-12 pr-4 py-4 border-0 focus:outline-none focus:ring-2 focus:ring-primary-500 text-base text-neutral-900 placeholder-neutral-500 rounded-xl bg-white"
+                      value={searchTerm}
+                      onChange={event => setSearchTerm(event.target.value)}
+                      placeholder="Search concerts, food, workshops..."
+                      className="w-full rounded-xl border-0 bg-white py-4 pl-12 pr-4 text-base text-neutral-900 placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
                       aria-label="Search events"
                     />
                   </div>
-                  <Link
-                    to="/events"
-                    className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-4 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 whitespace-nowrap"
+                  <button
+                    type="submit"
+                    className="whitespace-nowrap rounded-xl bg-primary-600 px-8 py-4 font-bold text-white shadow-sm transition-all duration-200 hover:bg-primary-700 hover:shadow-md"
                     aria-label="Search for events"
                   >
-                    Search
-                  </Link>
+                    Explore events
+                  </button>
                 </div>
-              </div>
+              </form>
             </div>
             
             {/* Minimal CTA - Single Primary Action */}
@@ -80,17 +87,19 @@ const Home: React.FC = () => {
       </section>
 
       {/* Categories Section */}
-      <section className="py-24 bg-gradient-to-br from-neutral-50 to-white">
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-neutral-50 via-white to-white py-16 sm:py-20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-28 top-20 -z-10 h-80 w-80 rounded-full bg-primary-100/50 blur-3xl" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 fade-in">
-            <h2 className="text-4xl md:text-5xl font-bold text-neutral-900 mb-6">
+          <div className="text-center mb-10 sm:mb-12 fade-in">
+            <span className="eyebrow">Find your kind of fun</span>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl md:text-5xl">
               Browse by <span className="gradient-text">Category</span>
             </h2>
-            <p className="text-xl text-neutral-600 max-w-3xl mx-auto">
+            <p className="mt-4 text-base text-neutral-600 max-w-2xl mx-auto sm:text-lg">
               Explore popular categories and find events that match your interests
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {[
               { name: 'Music', icon: <FiMusic className="w-6 h-6" /> },
               { name: 'Sports', icon: <FiAward className="w-6 h-6" /> },
@@ -112,22 +121,28 @@ const Home: React.FC = () => {
               <Link
                 key={cat.name}
                 to={`/events/category/${encodeURIComponent(cat.name)}`}
-                className="card-hover bg-white rounded-xl p-4 sm:p-6 shadow-md border border-neutral-200 flex items-center gap-3 sm:gap-4 slide-up"
+                aria-label={`Explore ${cat.name} events`}
+                className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary-200 hover:shadow-xl hover:shadow-neutral-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 sm:min-h-48 sm:rounded-3xl sm:p-6 slide-up"
                 style={{ animationDelay: `${(idx % 6) * 0.05}s` }}
               >
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-700">
+                <div aria-hidden="true" className="absolute -right-7 -top-8 h-24 w-24 rounded-full bg-primary-50 transition-transform duration-300 group-hover:scale-150" />
+                <div className="relative flex items-start justify-between">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-700 transition-colors group-hover:bg-primary-50 group-hover:text-primary-700 sm:h-12 sm:w-12">
                   {cat.icon}
+                  </div>
+                  <FiArrowUpRight aria-hidden="true" className="h-5 w-5 text-neutral-400 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary-600" />
                 </div>
-                <div className="flex-1">
-                  <div className="text-sm sm:text-base font-semibold text-neutral-900">{cat.name}</div>
-                  <div className="text-xs sm:text-sm text-neutral-600">Explore events</div>
+                <div className="relative mt-7">
+                  <div className="text-base font-semibold leading-snug text-neutral-900 sm:text-lg">{cat.name}</div>
+                  <div className="mt-1 text-xs font-medium text-neutral-500 sm:text-sm">Explore events</div>
                 </div>
               </Link>
             ))}
           </div>
-          <div className="text-center mt-10">
-            <Link to="/events" className="btn-modern border border-neutral-300 px-6 py-3 rounded-lg text-neutral-700 hover:bg-neutral-50">
-              View all categories
+          <div className="mt-9 text-center sm:mt-11">
+            <Link to="/events" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-neutral-300 bg-white px-6 py-3 text-sm font-semibold text-neutral-800 shadow-sm transition hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+              Browse all events
+              <FiArrowUpRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </div>
         </div>
@@ -243,7 +258,7 @@ const Home: React.FC = () => {
                       <div>
                         <span className="text-sm text-neutral-500">Starting from</span>
                         <div className="text-2xl font-bold text-primary-600">
-                          UGX {Math.min(...event.ticketTypes.map((t: any) => t.price)).toLocaleString()}
+                          {formatUsingSelectedCurrency(Math.min(...event.ticketTypes.map((t: any) => t.price)), {}, currency)}
                         </div>
                       </div>
                       <Link

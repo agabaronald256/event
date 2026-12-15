@@ -10,11 +10,83 @@ import MetricCard from '../components/UI/MetricCard';
 import SkipLink from '../components/UI/SkipLink';
 import toast from 'react-hot-toast';
 
+const asDateInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+
+const downloadCommissionReport = (report: any) => {
+  const rows: Array<[string, string | number]> = [
+    ['Report period start', new Date(report.period.start).toLocaleString()],
+    ['Report period end', new Date(report.period.end).toLocaleString()],
+    ['Generated at', new Date(report.generatedAt).toLocaleString()],
+    ['Gross sales', report.totalGrossSales],
+    ['Platform commission', report.totalCommission],
+    ['Processing fees', report.totalProcessingFees],
+    ['Completed payouts', report.totalPayouts],
+    ['Refunds', report.totalRefunds],
+    ['Current held escrow balance', report.totalEscrowBalance],
+    ['Transactions', report.transactionCount],
+    ['Organizers', report.organizerCount],
+    ...Object.entries(report.commissionByPlan || {}).map(([plan, amount]) => [`Commission by plan: ${plan}`, Number(amount)] as [string, number]),
+    ...Object.entries(report.commissionByGateway || {}).map(([gateway, amount]) => [`Commission by gateway: ${gateway}`, Number(amount)] as [string, number]),
+  ];
+  const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `commission-report-${report.period.start.slice(0, 10)}-to-${report.period.end.slice(0, 10)}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+};
+
 const AdminPanel: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [reportStartDate, setReportStartDate] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 29);
+    return asDateInput(date);
+  });
+  const [reportEndDate, setReportEndDate] = useState(() => asDateInput(new Date()));
+  const [commissionReport, setCommissionReport] = useState<any>(null);
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleGenerateCommissionReport = async () => {
+    if (!reportStartDate || !reportEndDate) {
+      toast.error('Select both report dates');
+      return;
+    }
+    const start = new Date(`${reportStartDate}T00:00:00.000Z`);
+    const end = new Date(`${reportEndDate}T23:59:59.999Z`);
+    if (start > end) {
+      toast.error('Start date must be on or before end date');
+      return;
+    }
+
+    setIsGeneratingReport(true);
+    try {
+      const response = await axios.post('/api/analytics/admin/commission-report', {
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+      });
+      setCommissionReport(response.data.report);
+      queryClient.invalidateQueries({ queryKey: ['adminFinancialAnalytics'] });
+      toast.success('Commission report generated');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to generate commission report');
+    } finally {
+      setIsGeneratingReport(false);
+    }
+  };
 
   // Fetch all users
   const { data: allUsersData, isLoading: allUsersLoading } = useQuery({
@@ -994,17 +1066,74 @@ const AdminPanel: React.FC = () => {
                     <div className="bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 rounded-lg p-6">
                       <h3 className="text-lg font-semibold text-gray-900 mb-4">Generate Commission Report</h3>
                       <p className="text-sm text-gray-600 mb-4">
-                        Generate a detailed commission report for a specific date range
+                        Generate and download a commission summary for the selected date range
                       </p>
-                      <button
-                        onClick={() => {
-                          // This would open a modal or form to select date range
-                          toast.success('Commission report generation coming soon!');
-                        }}
-                        className="bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg font-medium transition-colors"
-                      >
-                        Generate Report
-                      </button>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                        <label className="block text-sm font-medium text-gray-700">
+                          Start date
+                          <input
+                            type="date"
+                            value={reportStartDate}
+                            max={reportEndDate || undefined}
+                            onChange={event => setReportStartDate(event.target.value)}
+                            className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                          />
+                        </label>
+                        <label className="block text-sm font-medium text-gray-700">
+                          End date
+                          <input
+                            type="date"
+                            value={reportEndDate}
+                            min={reportStartDate || undefined}
+                            max={asDateInput(new Date())}
+                            onChange={event => setReportEndDate(event.target.value)}
+                            className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleGenerateCommissionReport}
+                          disabled={isGeneratingReport}
+                          className="rounded-lg bg-orange-600 px-6 py-2 font-medium text-white transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {isGeneratingReport ? 'Generating…' : 'Generate Report'}
+                        </button>
+                      </div>
+                      {commissionReport && (
+                        <div className="mt-6 rounded-lg border border-orange-200 bg-white p-5" aria-live="polite">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                              <h4 className="font-semibold text-gray-900">Commission report ready</h4>
+                              <p className="mt-1 text-sm text-gray-600">
+                                {new Date(commissionReport.period.start).toLocaleDateString()} – {new Date(commissionReport.period.end).toLocaleDateString()}
+                                {' · '}{commissionReport.transactionCount} transactions across {commissionReport.organizerCount} organizers
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => downloadCommissionReport(commissionReport)}
+                              className="rounded-lg border border-orange-600 px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50"
+                            >
+                              Download CSV
+                            </button>
+                          </div>
+                          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {[
+                              ['Gross sales', commissionReport.totalGrossSales],
+                              ['Commission', commissionReport.totalCommission],
+                              ['Processing fees', commissionReport.totalProcessingFees],
+                              ['Payouts', commissionReport.totalPayouts],
+                              ['Refunds', commissionReport.totalRefunds],
+                              ['Held escrow balance', commissionReport.totalEscrowBalance],
+                            ].map(([label, amount]) => (
+                              <div key={String(label)} className="rounded-md bg-gray-50 p-3">
+                                <p className="text-xs text-gray-500">{label}</p>
+                                <p className="mt-1 font-semibold text-gray-900">UGX {Number(amount || 0).toLocaleString()}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (

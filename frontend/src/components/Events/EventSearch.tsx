@@ -76,13 +76,13 @@ const EventSearch: React.FC<EventSearchProps> = ({
           const mapped: SearchSuggestion[] = events.map((e: any) => ({
             type: 'event' as const,
             title: e.title,
-            subtitle: e.location ? `${e.location}${e.date ? ` • ${new Date(e.date).toLocaleDateString()}` : ''}` : undefined,
-            image: e.images?.[0],
+            subtitle: [e.location?.city || e.venue?.city || e.location, e.date ? new Date(e.date).toLocaleDateString() : ''].filter(Boolean).join(' • ') || undefined,
+            image: e.featuredImage || e.images?.[0],
             id: e._id || e.id
           }));
           setSuggestions(mapped);
           setIsLoading(false);
-          setShowSuggestions(true);
+          setShowSuggestions(mapped.length > 0);
         })
         .catch(() => {
           setSuggestions([]);
@@ -91,12 +91,13 @@ const EventSearch: React.FC<EventSearchProps> = ({
     } else {
       setSuggestions([]);
       setIsLoading(false);
-      setShowSuggestions(debouncedQuery.length === 0);
+      setShowSuggestions(false);
     }
   }, [debouncedQuery]);
 
   const handleInputChange = (value: string) => {
     setQuery(value);
+    setShowSuggestions(value.trim().length > 0);
     // Show loading state immediately for better UX
     if (value.length > 2) {
       setIsLoading(true);
@@ -104,11 +105,13 @@ const EventSearch: React.FC<EventSearchProps> = ({
   };
 
   const handleSearch = () => {
-    if (query.trim()) {
+    if (query.trim() || location || date) {
       // Save to recent searches
-      const updated = [query, ...recentSearches.filter(s => s !== query)].slice(0, 5);
-      setRecentSearches(updated);
-      localStorage.setItem('recentSearches', JSON.stringify(updated));
+      if (query.trim()) {
+        const updated = [query.trim(), ...recentSearches.filter(s => s !== query.trim())].slice(0, 5);
+        setRecentSearches(updated);
+        localStorage.setItem('recentSearches', JSON.stringify(updated));
+      }
       
       onSearch(query, location, date);
       setShowSuggestions(false);
@@ -149,7 +152,7 @@ const EventSearch: React.FC<EventSearchProps> = ({
   };
 
   return (
-    <div ref={searchRef} className={`relative ${className}`}>
+    <div ref={searchRef} className={`relative ${showSuggestions ? 'z-40' : ''} ${className}`}>
       <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
         {/* Main Search Row */}
         <div className="flex items-center">
@@ -162,7 +165,9 @@ const EventSearch: React.FC<EventSearchProps> = ({
               value={query}
               onChange={(e) => handleInputChange(e.target.value)}
               onKeyPress={handleKeyPress}
-              onFocus={() => setShowSuggestions(true)}
+              onFocus={() => query.trim() && setShowSuggestions(true)}
+              aria-expanded={showSuggestions}
+              aria-controls="event-search-suggestions"
               placeholder={placeholder}
               className="w-full pl-12 pr-4 py-4 text-lg border-0 focus:outline-none placeholder-gray-500"
             />
@@ -171,6 +176,7 @@ const EventSearch: React.FC<EventSearchProps> = ({
                 onClick={() => {
                   setQuery('');
                   setSuggestions([]);
+                  setShowSuggestions(false);
                   inputRef.current?.focus();
                 }}
                 className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -227,8 +233,8 @@ const EventSearch: React.FC<EventSearchProps> = ({
       </div>
 
       {/* Suggestions Dropdown */}
-      {showSuggestions && (
-        <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-xl mt-2 z-50 max-h-96 overflow-y-auto">
+      {showSuggestions && (isLoading || suggestions.length > 0 || (!query.trim() && recentSearches.length > 0)) && (
+        <div id="event-search-suggestions" role="listbox" className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-xl mt-2 z-50 max-h-96 overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-gray-500">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-600 mx-auto"></div>

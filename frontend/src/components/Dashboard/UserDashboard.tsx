@@ -19,6 +19,8 @@ import UserAnalytics from '../Analytics/UserAnalytics';
 import Button from '../UI/Button';
 import Card from '../UI/Card';
 import Input from '../UI/Input';
+import { formatUsingSelectedCurrency } from '../../utils/format';
+import { useSelectedCurrency } from '../../hooks/useSelectedCurrency';
 
 interface Ticket {
   _id: string;
@@ -49,6 +51,7 @@ interface UserStats {
 }
 
 const UserDashboard: React.FC = () => {
+  const currency = useSelectedCurrency();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Fetch user tickets
@@ -143,7 +146,7 @@ const UserDashboard: React.FC = () => {
               <div className="ml-4">
                 <p className="text-sm font-medium text-neutral-600">Total Spent</p>
                 <p className="text-2xl font-bold text-neutral-900 mt-1">
-                  UGX {stats?.totalSpent?.toLocaleString() || '0'}
+                  {formatUsingSelectedCurrency(stats?.totalSpent || 0, {}, currency)}
                 </p>
               </div>
             </div>
@@ -312,6 +315,7 @@ const UserDashboard: React.FC = () => {
 
 // Tickets List Component - Visually appealing ticket cards with QR codes
 const TicketsList: React.FC<{ tickets: Ticket[]; title: string }> = ({ tickets, title }) => {
+  const currency = useSelectedCurrency();
   if (tickets.length === 0) {
     return (
       <Card variant="default" padding="lg">
@@ -391,7 +395,7 @@ const TicketsList: React.FC<{ tickets: Ticket[]; title: string }> = ({ tickets, 
                 <div>
                   <p className="text-sm text-neutral-600 mb-1">Total Price</p>
                   <p className="text-2xl font-bold text-neutral-900">
-                    UGX {ticket.totalPrice.toLocaleString()}
+                    {formatUsingSelectedCurrency(ticket.totalPrice, {}, currency)}
                   </p>
                 </div>
                 <div className="flex gap-2">

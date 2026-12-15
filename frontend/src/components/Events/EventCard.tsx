@@ -9,6 +9,7 @@ import {
   FiStar
 } from 'react-icons/fi';
 import { formatUsingSelectedCurrency } from '../../utils/format';
+import { useSelectedCurrency } from '../../hooks/useSelectedCurrency';
 
 interface EventCardProps {
   event: {
@@ -48,6 +49,7 @@ const EventCard: React.FC<EventCardProps> = ({
   variant = 'default'
 }) => {
   const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const currency = useSelectedCurrency();
 
   const getLowestPrice = () => {
     if (!event.ticketTypes || event.ticketTypes.length === 0) return 0;
@@ -98,7 +100,7 @@ const EventCard: React.FC<EventCardProps> = ({
   if (variant === 'compact') {
     return (
       <Link to={`/events/${event._id}`} className="block group">
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 hover:shadow-md hover:border-neutral-300 transition-all duration-200 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-lg">
           <div className="flex">
             {/* Image - Square aspect ratio for compact */}
             <div className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 relative overflow-hidden">
@@ -140,7 +142,7 @@ const EventCard: React.FC<EventCardProps> = ({
               {/* Pricing and Stats */}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-primary-600 truncate">
-                  {getLowestPrice() === 0 ? 'Free' : `From ${formatUsingSelectedCurrency(getLowestPrice())}`}
+                  {getLowestPrice() === 0 ? 'Free' : `From ${formatUsingSelectedCurrency(getLowestPrice(), {}, currency)}`}
                 </span>
                 <div className="flex items-center text-xs text-neutral-600 flex-shrink-0">
                   <FiUsers className="w-3.5 h-3.5 mr-1 text-neutral-500" />
@@ -155,7 +157,7 @@ const EventCard: React.FC<EventCardProps> = ({
   }
 
   return (
-    <div className="h-full flex flex-col rounded-xl border border-neutral-200 hover:border-neutral-300 transition-all duration-200 overflow-hidden group hover:shadow-lg bg-white">
+    <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-neutral-300 hover:shadow-xl">
       <Link 
         to={`/events/${event._id}`} 
         className="flex flex-col h-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500" 
@@ -187,7 +189,7 @@ const EventCard: React.FC<EventCardProps> = ({
         </div>
 
         {/* Content Container - Flex grow to fill space */}
-        <div className="flex flex-col flex-grow p-5">
+        <div className="flex flex-grow flex-col p-5 sm:p-6">
           {/* Date and Time Metadata */}
           <div className="flex items-center text-sm text-neutral-600 mb-3 flex-wrap gap-x-3 gap-y-1">
             <div className="flex items-center">
@@ -226,7 +228,7 @@ const EventCard: React.FC<EventCardProps> = ({
             <div className="flex flex-col min-w-0">
               <span className="text-xs text-neutral-500 mb-0.5">Starting from</span>
               <span className="font-bold text-xl text-primary-600 truncate">
-                {getLowestPrice() === 0 ? 'Free' : formatUsingSelectedCurrency(getLowestPrice())}
+                {getLowestPrice() === 0 ? 'Free' : formatUsingSelectedCurrency(getLowestPrice(), {}, currency)}
               </span>
             </div>
             <div className="flex items-center gap-4 text-sm text-neutral-600 flex-shrink-0">

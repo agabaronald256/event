@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { getSupabase } from '../config/supabase';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { CommissionReportingService } from '../services/CommissionReportingService';
@@ -24,7 +23,7 @@ export const getUserAnalytics = async (req: AuthRequest, res: Response) => {
     const orders = await db.find('orders', { user_id: userId });
 
     const totalTickets = tickets.length;
-    const totalSpent = orders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
+    const totalSpent = orders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
 
     const now = new Date();
     const upcomingEvents = tickets.filter((ticket: any) =>
@@ -46,7 +45,7 @@ export const getUserAnalytics = async (req: AuthRequest, res: Response) => {
         new Date(order.created_at) >= monthStart && new Date(order.created_at) <= monthEnd
       );
 
-      const monthTotal = monthOrders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
+      const monthTotal = monthOrders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
 
       monthlySpending.push({
         month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
@@ -104,8 +103,8 @@ export const getAgencyAnalytics = async (req: AuthRequest, res: Response) => {
 
     const totalEvents = events.length;
     const totalTicketsSold = tickets.length;
-    const totalRevenue = orders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
-    const platformFees = totalRevenue * 0.05;
+    const totalRevenue = orders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
+    const platformFees = totalRevenue * 0.035;
     const netRevenue = totalRevenue - platformFees;
 
     const now = new Date();
@@ -124,7 +123,7 @@ export const getAgencyAnalytics = async (req: AuthRequest, res: Response) => {
         new Date(order.created_at) >= monthStart && new Date(order.created_at) <= monthEnd
       );
 
-      const monthTotal = monthOrders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
+      const monthTotal = monthOrders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
       const monthTickets = tickets.filter((ticket: any) =>
         new Date(ticket.created_at) >= monthStart && new Date(ticket.created_at) <= monthEnd
       ).length;
@@ -200,19 +199,19 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
 
     const agencies = await db.count('users', { role: 'agency' });
 
-    const { count: approvedAgencies } = await getSupabase()
-      .from('users')
-      .select('*', { count: 'exact', head: true })
-      .eq('role', 'agency')
-      .filter('agency_details->>isApproved', 'eq', 'true');
-    const pendingAgencies = agencies - (approvedAgencies || 0);
+    const approvedResult = await db.query(
+      `SELECT COUNT(*)::bigint AS count FROM users
+       WHERE role = 'agency' AND agency_details->>'isApproved' = 'true'`,
+    );
+    const approvedAgencies = Number(approvedResult.rows[0]?.count || 0);
+    const pendingAgencies = agencies - approvedAgencies;
 
     const approvedEvents = await db.count('events', { is_approved: true });
     const pendingEvents = await db.count('events', { is_approved: false });
 
-    const orders = await db.find('orders', {});
-    const totalRevenue = orders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
-    const platformRevenue = totalRevenue * 0.05;
+    const orders = await db.find('orders', { payment_status: 'completed' });
+    const totalRevenue = orders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
+    const platformRevenue = totalRevenue * 0.035;
 
     const monthlyGrowth: any[] = [];
     for (let i = 5; i >= 0; i--) {
@@ -232,10 +231,11 @@ export const getAdminAnalytics = async (req: AuthRequest, res: Response) => {
       });
 
       const monthOrders = await db.find('orders', {
+        payment_status: 'completed',
         created_at: { $gte: startStr, $lte: endStr }
       });
 
-      const monthRevenue = monthOrders.reduce((sum: number, order: any) => sum + (order.total || 0), 0);
+      const monthRevenue = monthOrders.reduce((sum: number, order: any) => sum + Number(order.total_ugx ?? order.total ?? 0), 0);
 
       monthlyGrowth.push({
         month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
@@ -495,12 +495,21 @@ export const generateCommissionReport = async (req: AuthRequest, res: Response) 
         message: 'Start date and end date are required'
       });
     }
+
+    const parsedStartDate = new Date(startDate);
+    const parsedEndDate = new Date(endDate);
+    if (Number.isNaN(parsedStartDate.getTime()) || Number.isNaN(parsedEndDate.getTime())) {
+      return res.status(400).json({ success: false, message: 'Start date and end date must be valid dates' });
+    }
+    if (parsedStartDate > parsedEndDate) {
+      return res.status(400).json({ success: false, message: 'Start date must be on or before end date' });
+    }
     
     const commissionService = new CommissionReportingService();
     const report = await commissionService.generateCommissionReport(
-      new Date(startDate),
-      new Date(endDate),
-      userId!
+      parsedStartDate,
+      parsedEndDate,
+      userId || null
     );
     
     const r = report as any;
@@ -516,6 +525,7 @@ export const generateCommissionReport = async (req: AuthRequest, res: Response) 
         totalRefunds: r.total_refunds,
         totalEscrowBalance: r.total_escrow_balance,
         commissionByPlan: r.commission_by_plan,
+        commissionByGateway: r.commission_by_gateway,
         totalProcessingFees: r.total_processing_fees,
         transactionCount: r.transaction_count,
         organizerCount: r.organizer_count,

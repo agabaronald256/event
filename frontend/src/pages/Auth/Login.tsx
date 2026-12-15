@@ -27,7 +27,11 @@ const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  const from = location.state?.from?.pathname || '/dashboard';
+  const requestedDestination = location.state?.from;
+  const from = typeof requestedDestination === 'string'
+    ? requestedDestination
+    : requestedDestination?.pathname || '/dashboard';
+  const destinationState = typeof requestedDestination === 'object' ? requestedDestination.state : undefined;
 
   // Validation
   const validateField = (name: keyof LoginForm, value: string): string | undefined => {
@@ -74,7 +78,7 @@ const Login: React.FC = () => {
     setIsLoading(true);
     try {
       await login(formData.email, formData.password);
-      navigate(from, { replace: true });
+      navigate(from, { replace: true, state: destinationState });
     } catch (error) {
       // Error is handled in AuthContext
     } finally {

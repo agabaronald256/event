@@ -1,367 +1,141 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
-import { FiMenu, FiX, FiPlus } from 'react-icons/fi';
-import Logo from '../UI/Logo';
+import { FiChevronDown, FiGlobe, FiMenu, FiPlus, FiUser, FiX } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
-import { useScrollDetection } from '../../hooks/useScrollDetection';
+import { useAuth } from '../../contexts/AuthContext';
+import Logo from '../UI/Logo';
+import { useSelectedCurrency } from '../../hooks/useSelectedCurrency';
+
+const languages = [
+  ['en', 'English'], ['sw', 'Kiswahili'], ['lg', 'Luganda'], ['fr', 'Français'], ['es', 'Español'], ['ar', 'العربية'],
+];
+const currencies = ['UGX', 'USD', 'EUR', 'GBP'];
 
 const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  
-  // Use optimized scroll detection hook
-  const { isScrolled } = useScrollDetection(10);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const currency = useSelectedCurrency();
 
-  const handleLogout = () => {
-    logout();
+  const closeMenus = () => { setMobileOpen(false); setProfileOpen(false); };
+  const changeLanguage = (language: string) => {
+    i18n.changeLanguage(language);
+    localStorage.setItem('lang', language);
+  };
+  const changeCurrency = (nextCurrency: string) => {
+    localStorage.setItem('currency', nextCurrency);
+    window.dispatchEvent(new CustomEvent('currencychange', { detail: nextCurrency }));
+  };
+  const handleLogout = async () => {
+    await logout();
+    closeMenus();
     navigate('/');
-    setIsProfileMenuOpen(false);
   };
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
-
-  const toggleProfileMenu = () => {
-    setIsProfileMenuOpen(!isProfileMenuOpen);
-  };
-
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-    localStorage.setItem('lang', lng);
-  };
+  const navLinkClass = 'rounded-lg px-3 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-900';
+  const mobileLinkClass = 'flex min-h-12 items-center rounded-xl px-4 text-base font-semibold text-neutral-800 transition hover:bg-neutral-100';
 
   return (
-    <nav 
-      className={`sticky top-0 z-50 transition-all duration-200 ${
-        isScrolled 
-          ? 'backdrop-blur-lg bg-white/90 shadow-sm border-b border-neutral-200' 
-          : 'bg-white border-b border-neutral-200'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <div className="flex items-center">
-            <Link to="/" className="flex items-center">
-              <Logo size="medium" showText={true} />
-            </Link>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 shadow-sm backdrop-blur-xl">
+      <nav className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
+        <Link to="/" className="shrink-0 rounded-lg focus-visible:outline-offset-4" onClick={closeMenus} aria-label="Evince Events home">
+          <Logo size="medium" showText />
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <Link 
-              to="/events" 
-              className="text-neutral-700 hover:text-neutral-900 font-medium transition-colors duration-200"
-            >
-              {t('findEvents')}
-            </Link>
-            
-            {user?.role === 'agency' && (
-              <Link 
-                to="/create-event" 
-                className="flex items-center gap-2 text-neutral-700 hover:text-neutral-900 font-medium transition-colors duration-200"
-              >
-                <FiPlus className="w-4 h-4" />
-                {t('createEvents')}
-              </Link>
-            )}
-            
-            {user ? (
-              <div className="flex items-center space-x-4">
-                {/* Create Event Button for Agencies */}
-                {user.role === 'agency' && (
-                  <Link
-                    to="/create-event"
-                    className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
-                  >
-                    {t('createEvent')}
-                  </Link>
-                )}
-                
-                {/* Profile Dropdown */}
-                <div className="relative">
-                  <button
-                    onClick={toggleProfileMenu}
-                    className="flex items-center space-x-2 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] py-2"
-                    aria-label="User menu"
-                  >
-                    <div className="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center">
-                      <span className="text-white text-sm font-medium">
-                        {user.firstName?.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <span className="font-medium">{user.firstName}</span>
-                  </button>
-                  
-                  {isProfileMenuOpen && (
-                    <>
-                      {/* Backdrop */}
-                      <div 
-                        className="fixed inset-0 z-10" 
-                        onClick={() => setIsProfileMenuOpen(false)}
-                      ></div>
-                      
-                      {/* Dropdown Menu */}
-                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-neutral-200 py-2 z-20">
-                        <div className="px-4 py-3 border-b border-neutral-100">
-                          <p className="text-sm font-medium text-neutral-900">
-                            {user.firstName} {user.lastName}
-                          </p>
-                          <p className="text-sm text-neutral-500">{user.email}</p>
-                        </div>
-                        
-                        <div className="py-2">
-                          <Link
-                            to="/dashboard"
-                            className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                            onClick={() => setIsProfileMenuOpen(false)}
-                          >
-                            {t('dashboard')}
-                          </Link>
-                          <Link
-                            to="/my-tickets"
-                            className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                            onClick={() => setIsProfileMenuOpen(false)}
-                          >
-                            {t('myTickets')}
-                          </Link>
-                          <Link
-                            to="/profile"
-                            className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                            onClick={() => setIsProfileMenuOpen(false)}
-                          >
-                            {t('accountSettings')}
-                          </Link>
-                          
-                          {user.role === 'agency' && (
-                            <>
-                              <div className="border-t border-neutral-100 my-2"></div>
-                              <Link
-                                to="/manage-events"
-                                className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                                onClick={() => setIsProfileMenuOpen(false)}
-                              >
-                                {t('manageEvents')}
-                              </Link>
-                              <Link
-                                to="/analytics"
-                                className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                                onClick={() => setIsProfileMenuOpen(false)}
-                              >
-                                {t('analytics')}
-                              </Link>
-                              <Link
-                                to="/subscription"
-                                className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                                onClick={() => setIsProfileMenuOpen(false)}
-                              >
-                                Subscription
-                              </Link>
-                            </>
-                          )}
-                          
-                          {user.role === 'owner' && (
-                            <>
-                              <div className="border-t border-neutral-100 my-2"></div>
-                              <Link
-                                to="/admin"
-                                className="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                                onClick={() => setIsProfileMenuOpen(false)}
-                              >
-                              {t('adminPanel')}
-                            </Link>
-                            </>
-                          )}
-                        </div>
-                        
-                        <div className="border-t border-neutral-100 py-2">
-                          <button
-                            onClick={handleLogout}
-                            className="block w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors duration-200"
-                          >
-                            {t('signOut')}
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center space-x-4">
-                <Link
-                  to="/login"
-                  className="text-neutral-700 hover:text-neutral-900 font-medium transition-colors duration-200"
-                >
-                  {t('logIn')}
-                </Link>
-                <Link
-                  to="/register"
-                  className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
-                >
-                  {t('signUp')}
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden flex items-center">
-            <button
-              onClick={toggleMenu}
-              className="text-neutral-700 hover:text-neutral-900 transition-colors duration-200 p-3 min-w-[44px] min-h-[44px] flex items-center justify-center"
-              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-            >
-              {isMenuOpen ? <FiX className="w-6 h-6" /> : <FiMenu className="w-6 h-6" />}
-            </button>
-          </div>
+        <div className="hidden items-center gap-1 lg:flex">
+          <Link to="/events" className={navLinkClass}>{t('findEvents')}</Link>
+          <Link to="/about" className={navLinkClass}>About</Link>
+          {user?.role === 'agency' && <Link to="/create-event" className={navLinkClass}>{t('createEvents')}</Link>}
         </div>
 
-        {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <>
-            {/* Backdrop */}
-            <div 
-              className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden" 
-              onClick={() => setIsMenuOpen(false)}
-            ></div>
-            
-            {/* Mobile Menu */}
-            <div className="absolute top-16 left-0 right-0 bg-white border-b border-neutral-200 shadow-lg z-50 md:hidden">
-              <div className="px-4 py-4 space-y-3">
-                <Link
-                  to="/events"
-                  className="block py-2 text-neutral-700 hover:text-neutral-900 font-medium transition-colors duration-200"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-                  {t('findEvents')}
-                </Link>
-                
-                {user ? (
-                  <>
-                    <div className="border-t border-neutral-200 pt-3">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-12 h-12 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0">
-                          <span className="text-white font-medium">
-                            {user.firstName?.charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="font-medium text-neutral-900">
-                            {user.firstName} {user.lastName}
-                          </p>
-                          <p className="text-sm text-neutral-500">{user.email}</p>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <Link
-                      to="/dashboard"
-                      className="block py-3 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] flex items-center"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {t('dashboard')}
-                    </Link>
-                    <Link
-                      to="/my-tickets"
-                      className="block py-3 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] flex items-center"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {t('myTickets')}
-                    </Link>
-                    
-                    {user.role === 'agency' && (
-                      <>
-                        <Link
-                          to="/create-event"
-                          className="block py-3 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] flex items-center"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          {t('createEvent')}
-                        </Link>
-                        <Link
-                          to="/manage-events"
-                          className="block py-3 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] flex items-center"
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          {t('manageEvents')}
-                        </Link>
-                      </>
-                    )}
-                    
-                    <div className="border-t border-neutral-200 pt-3">
-                      <button
-                        onClick={() => {
-                          handleLogout();
-                          setIsMenuOpen(false);
-                        }}
-                        className="block w-full text-left py-3 text-neutral-700 hover:text-neutral-900 transition-colors duration-200 min-h-[44px] flex items-center"
-                      >
-                        {t('signOut')}
-                      </button>
-                
-                {/* Language Switcher */}
-                <div className="hidden md:flex items-center gap-2">
-                  <span className="text-sm text-neutral-600">{t('language')}:</span>
-                  <select
-                    className="border border-neutral-300 rounded px-2 py-1 text-sm"
-                    value={i18n.language}
-                    onChange={(e) => changeLanguage(e.target.value)}
-                  >
-                    <option value="en">EN</option>
-                    <option value="sw">SW</option>
-                    <option value="lg">LG</option>
-                    <option value="fr">FR</option>
-                    <option value="es">ES</option>
-                    <option value="ar">AR</option>
-                  </select>
-                </div>
+        <div className="hidden items-center gap-3 md:flex">
+          <label className="sr-only" htmlFor="nav-language">Language</label>
+          <select id="nav-language" className="h-10 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 focus:border-primary-500 focus:ring-4 focus:ring-primary-100" value={i18n.language} onChange={event => changeLanguage(event.target.value)}>
+            {languages.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="nav-currency">Currency</label>
+          <select id="nav-currency" className="h-10 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold text-neutral-700 focus:border-primary-500 focus:ring-4 focus:ring-primary-100" value={currency} onChange={event => changeCurrency(event.target.value)}>
+            {currencies.map(code => <option key={code} value={code}>{code}</option>)}
+          </select>
 
-                {/* Currency Selector */}
-                <div className="hidden md:flex items-center gap-2">
-                  <span className="text-sm text-neutral-600">Currency:</span>
-                  <select
-                    className="border border-neutral-300 rounded px-2 py-1 text-sm"
-                    defaultValue={localStorage.getItem('currency') || 'UGX'}
-                    onChange={(e) => localStorage.setItem('currency', e.target.value)}
-                  >
-                    <option value="UGX">UGX</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="GBP">GBP</option>
-                  </select>
-                </div>
+          {user ? (
+            <div className="relative ml-1">
+              <button type="button" className="flex min-h-11 items-center gap-2 rounded-xl border border-neutral-200 bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold text-neutral-800 shadow-sm transition hover:border-neutral-300 hover:bg-neutral-50" aria-expanded={profileOpen} aria-haspopup="menu" onClick={() => setProfileOpen(open => !open)}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 text-sm font-bold text-primary-800">{user.firstName?.charAt(0).toUpperCase() || <FiUser aria-hidden="true" />}</span>
+                <span className="max-w-28 truncate">{user.firstName}</span>
+                <FiChevronDown className={`h-4 w-4 transition-transform ${profileOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {profileOpen && (
+                <>
+                  <button className="fixed inset-0 z-10 cursor-default" aria-label="Close account menu" onClick={() => setProfileOpen(false)} />
+                  <div role="menu" className="absolute right-0 z-20 mt-3 w-64 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl">
+                    <div className="border-b border-neutral-100 px-3 py-3">
+                      <p className="font-semibold text-neutral-900">{user.firstName} {user.lastName}</p>
+                      <p className="mt-0.5 truncate text-sm text-neutral-500">{user.email}</p>
                     </div>
-                  </>
-                ) : (
-                  <div className="border-t border-neutral-200 pt-3 space-y-3">
-                    <Link
-                      to="/login"
-                      className="block py-3 text-neutral-700 hover:text-neutral-900 font-medium transition-colors duration-200 min-h-[44px] flex items-center"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {t('logIn')}
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="block bg-primary-600 hover:bg-primary-700 text-white px-4 py-3 rounded-lg font-medium transition-colors duration-200 text-center min-h-[44px] flex items-center justify-center"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {t('signUp')}
-                    </Link>
+                    <div className="py-2">
+                      <Link role="menuitem" to="/dashboard" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('dashboard')}</Link>
+                      <Link role="menuitem" to="/my-tickets" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('myTickets')}</Link>
+                      <Link role="menuitem" to="/profile" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('accountSettings')}</Link>
+                      {user.role === 'agency' && <>
+                        <Link role="menuitem" to="/manage-events" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('manageEvents')}</Link>
+                        <Link role="menuitem" to="/analytics" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('analytics')}</Link>
+                      </>}
+                      {user.role === 'owner' && <Link role="menuitem" to="/admin" className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50" onClick={closeMenus}>{t('adminPanel')}</Link>}
+                    </div>
+                    <button role="menuitem" type="button" onClick={handleLogout} className="w-full rounded-lg border-t border-neutral-100 px-3 py-3 text-left text-sm font-semibold text-primary-700 hover:bg-primary-50">{t('signOut')}</button>
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </div>
-          </>
-        )}
-      </div>
-    </nav>
+          ) : (
+            <div className="ml-1 flex items-center gap-2">
+              <Link to="/login" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100">{t('logIn')}</Link>
+              <Link to="/register" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 hover:shadow-md"><FiPlus aria-hidden="true" />{t('signUp')}</Link>
+            </div>
+          )}
+        </div>
+
+        <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-800 shadow-sm transition hover:bg-neutral-50 md:hidden" aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>
+          {mobileOpen ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+        </button>
+      </nav>
+
+      {mobileOpen && (
+        <div className="border-t border-neutral-200 bg-white px-4 pb-5 pt-3 shadow-lg md:hidden">
+          <div className="mx-auto grid max-w-7xl gap-1">
+            <Link to="/events" className={mobileLinkClass} onClick={closeMenus}>{t('findEvents')}</Link>
+            <Link to="/about" className={mobileLinkClass} onClick={closeMenus}>About</Link>
+            {user ? <>
+              <div className="my-2 border-t border-neutral-200" />
+              <div className="rounded-xl bg-neutral-50 px-4 py-3">
+                <p className="font-semibold text-neutral-900">{user.firstName} {user.lastName}</p>
+                <p className="text-sm text-neutral-500">{user.email}</p>
+              </div>
+              <Link to="/dashboard" className={mobileLinkClass} onClick={closeMenus}>{t('dashboard')}</Link>
+              <Link to="/my-tickets" className={mobileLinkClass} onClick={closeMenus}>{t('myTickets')}</Link>
+              <Link to="/profile" className={mobileLinkClass} onClick={closeMenus}>{t('accountSettings')}</Link>
+              {user.role === 'agency' && <>
+                <Link to="/create-event" className={mobileLinkClass} onClick={closeMenus}>{t('createEvent')}</Link>
+                <Link to="/manage-events" className={mobileLinkClass} onClick={closeMenus}>{t('manageEvents')}</Link>
+                <Link to="/analytics" className={mobileLinkClass} onClick={closeMenus}>{t('analytics')}</Link>
+              </>}
+              {user.role === 'owner' && <Link to="/admin" className={mobileLinkClass} onClick={closeMenus}>{t('adminPanel')}</Link>}
+              <button type="button" className="mt-1 min-h-12 rounded-xl bg-primary-50 px-4 text-left font-semibold text-primary-800" onClick={handleLogout}>{t('signOut')}</button>
+            </> : <div className="grid grid-cols-2 gap-2 pt-2">
+              <Link to="/login" className="flex min-h-12 items-center justify-center rounded-xl border border-neutral-200 font-semibold text-neutral-800" onClick={closeMenus}>{t('logIn')}</Link>
+              <Link to="/register" className="flex min-h-12 items-center justify-center rounded-xl bg-primary-600 font-semibold text-white" onClick={closeMenus}>{t('signUp')}</Link>
+            </div>}
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-neutral-200 pt-4">
+              <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500"><span><FiGlobe className="mr-1 inline" aria-hidden="true" />Language</span><select className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-800" value={i18n.language} onChange={event => changeLanguage(event.target.value)}>{languages.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+              <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500"><span>Currency</span><select className="h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-800" value={currency} onChange={event => changeCurrency(event.target.value)}>{currencies.map(code => <option key={code} value={code}>{code}</option>)}</select></label>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
   );
 };
 

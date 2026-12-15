@@ -264,9 +264,14 @@ export class TicketService {
   }
 
   async getTicketByQRCode(qrCode: string): Promise<Ticket | null> {
-    return db.findOne<Ticket>('tickets', { qr_code: qrCode },
-      '*, event:event_id(title, date, time, location, organizer_id), user:user_id(first_name, last_name, email)'
+    const result = await db.query<{ id: string }>(
+      'SELECT id FROM tickets WHERE qr_code_hash = md5($1) AND qr_code = $1 LIMIT 1',
+      [qrCode],
     );
+    if (!result.rows[0]) return null;
+
+    return db.findById<Ticket>('tickets', result.rows[0].id,
+      '*, event:event_id(title, date, time, location, organizer_id), user:user_id(first_name, last_name, email)');
   }
 
   async updateTicketQuantity(eventId: string, ticketTypeId: string, organizerId: string, newQuantity: number): Promise<Event> {

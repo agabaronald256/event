@@ -42,7 +42,7 @@ export const getTicketDetails = async (req: AuthRequest, res: Response) => {
     const ticket = await db.findOne('tickets', {
       id: ticketId,
       user_id: userId
-    }, '*, event:event_id(title, description, date, time, location, images, organizer_id)');
+    }, '*, event:event_id(id, title, description, date, time, location, images, organizer_id)');
 
     if (!ticket) {
       return res.status(404).json({
@@ -88,7 +88,7 @@ export const downloadTicket = async (req: AuthRequest, res: Response) => {
     const ticket = await db.findOne('tickets', {
       id: ticketId,
       user_id: userId
-    }, '*, event:event_id(title, date, time, location, organizer_id)') as any;
+    }, '*, event:event_id(id, title, date, time, location, organizer_id)') as any;
 
     if (!ticket) {
       return res.status(404).json({
@@ -107,20 +107,22 @@ export const downloadTicket = async (req: AuthRequest, res: Response) => {
       doc.fontSize(20).text('EVINCE EVENTS', 50, 50);
       doc.fontSize(16).text('EVENT TICKET', 50, 80);
       
-      doc.fontSize(14).text(`Event: ${ticket.event.title}`, 50, 120);
-      doc.text(`Date: ${new Date(ticket.event.date).toLocaleDateString()}`, 50, 140);
-      doc.text(`Venue: ${ticket.event.location?.venue}`, 50, 180);
-      doc.text(`Ticket #: ${ticket.ticket_number}`, 50, 200);
-      doc.text(`Type: ${ticket.ticket_type}`, 50, 220);
-      doc.text(`Quantity: ${ticket.quantity}`, 50, 240);
+      const event = ticket.event || {};
+      doc.fontSize(14).text(`Event: ${event.title || 'Event'}`, 50, 120, { width: 320 });
+      doc.text(`Date: ${event.date ? new Date(event.date).toLocaleDateString() : 'To be announced'}`, 50, 155);
+      doc.text(`Time: ${event.time || 'To be announced'}`, 50, 175);
+      doc.text(`Venue: ${event.location?.venue || event.location?.address || 'To be announced'}`, 50, 195, { width: 320 });
+      doc.text(`Ticket #: ${ticket.ticket_number}`, 50, 230);
+      doc.text(`Type: ${ticket.ticket_type}`, 50, 250);
+      doc.text(`Quantity: ${ticket.quantity}`, 50, 270);
       
-      if (ticket.qr_code) {
-        const qrBuffer = Buffer.from(ticket.qr_code.split(',')[1], 'base64');
-        doc.image(qrBuffer, 400, 120, { width: 150 });
+      const qrMatch = String(ticket.qr_code || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+      if (qrMatch) {
+        doc.image(Buffer.from(qrMatch[1], 'base64'), 390, 115, { fit: [170, 170], align: 'center', valign: 'center' });
       }
       
-      doc.text('Present this ticket at the event entrance', 50, 300);
-      doc.text('This ticket is valid for one-time entry only', 50, 320);
+      doc.text('Present this QR code at the event entrance.', 50, 320);
+      doc.text('This ticket is valid for one-time entry only.', 50, 340);
       
       doc.end();
     } else {
@@ -162,7 +164,7 @@ export const downloadTicket = async (req: AuthRequest, res: Response) => {
       res.send(buffer);
     }
   } catch (error: any) {
-    log.error('Download ticket error', { error });
+    log.error('Download ticket error', { error: error.message || error });
     res.status(500).json({
       message: 'Failed to download ticket',
       error: error.message
@@ -187,20 +189,28 @@ export const scanTicket = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    let ticketData;
+    let ticketData: any;
     try {
-      ticketData = JSON.parse(qrData);
+      ticketData = typeof qrData === 'string' ? JSON.parse(qrData) : qrData;
     } catch (error) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid QR code format'
-      });
+      // A manually entered ticket number is also a valid scan input.
+      ticketData = { ticketNumber: String(qrData || '').trim() };
     }
 
-    const ticket = await db.findOne('tickets', {
-      id: ticketData.ticketId,
-      event_id: eventId
-    }, '*, user:user_id(first_name, last_name, email)') as any;
+    if (!ticketData || (ticketData.eventId && ticketData.eventId !== eventId)) {
+      return res.status(400).json({ success: false, message: 'This code belongs to a different event.' });
+    }
+
+    let ticket: any = null;
+    const isUuid = typeof ticketData.ticketId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ticketData.ticketId);
+    if (isUuid) {
+      ticket = await db.findOne('tickets', { id: ticketData.ticketId, event_id: eventId },
+        '*, user:user_id(id, first_name, last_name, email)') as any;
+    }
+    if (!ticket && ticketData.ticketNumber) {
+      ticket = await db.findOne('tickets', { ticket_number: String(ticketData.ticketNumber), event_id: eventId },
+        '*, user:user_id(id, first_name, last_name, email)') as any;
+    }
 
     if (!ticket) {
       return res.status(404).json({

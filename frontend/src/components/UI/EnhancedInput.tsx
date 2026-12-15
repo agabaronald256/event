@@ -61,12 +61,12 @@ const EnhancedInput: React.FC<EnhancedInputProps> = ({
           required={required}
           placeholder={isFocused ? placeholder : ''}
           className={`
-            w-full px-4 py-3 pt-6 border rounded-lg text-base transition-all duration-200
+            w-full rounded-xl border px-4 py-3 pt-6 text-base shadow-sm transition-all duration-200
             ${icon ? 'pl-11' : ''}
             ${error 
-              ? 'border-error ring-2 ring-error/20' 
+              ? 'border-error ring-4 ring-red-100'
               : isFocused 
-                ? 'border-primary-500 ring-2 ring-primary-500/20' 
+                ? 'border-primary-500 ring-4 ring-primary-100'
                 : 'border-neutral-300'
             }
             ${disabled ? 'bg-neutral-100 cursor-not-allowed' : 'bg-white'}

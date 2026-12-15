@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { FiGrid, FiList, FiMap, FiTrendingUp, FiCalendar, FiFilter, FiMusic, FiAward, FiFeather, FiBriefcase, FiCoffee, FiHeart, FiCpu, FiBook, FiUsers, FiMoon, FiShoppingBag, FiFilm, FiGift, FiHome, FiGrid as FiGridIcon } from 'react-icons/fi';
@@ -10,7 +10,8 @@ import EventSearch from '../components/Events/EventSearch';
 import Button from '../components/UI/Button';
 
 const Events: React.FC = () => {
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('list');
+  const [searchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   type FiltersState = {
@@ -32,7 +33,7 @@ const Events: React.FC = () => {
     eventType: [] as string[],
     sortBy: 'date'
   });
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   const [searchLocation, setSearchLocation] = useState('');
   const [searchDate, setSearchDate] = useState('');
 
@@ -59,7 +60,7 @@ const Events: React.FC = () => {
     placeholderData: (previousData) => previousData
   });
 
-  const [viewFilter, setViewFilter] = useState<'all' | 'trending' | 'upcoming'>('all');
+  const [viewFilter, setViewFilter] = useState<'all' | 'trending' | 'upcoming'>('trending');
 
   const { data: trendingEvents } = useQuery({
     queryKey: ['trendingEvents'],
@@ -119,12 +120,13 @@ const Events: React.FC = () => {
   
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="min-h-screen bg-neutral-50">
+      <div className="border-b border-neutral-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="mb-6">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-gray-900">Events</h1>
-            <p className="mt-2 text-gray-600 text-sm sm:text-base">Browse upcoming experiences. Minimal layout, clear hierarchy, accessible controls.</p>
+            <span className="eyebrow">Made for your next great day</span>
+            <h1 className="page-heading mt-2">Find something to look forward to.</h1>
+            <p className="page-intro mt-3 text-sm sm:text-base">Discover live music, local culture and experiences worth sharing across Uganda.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3 items-center">
             <div className="sm:col-span-2">
@@ -184,6 +186,7 @@ const Events: React.FC = () => {
                 onFiltersChange={handleFiltersChange}
                 isOpen={showFilters}
                 onToggle={() => setShowFilters(!showFilters)}
+                showToggle={false}
                 eventCounts={{
                   total: eventsData?.pagination?.total || 0,
                   filtered: eventsData?.events?.length || 0
@@ -194,7 +197,7 @@ const Events: React.FC = () => {
         </div>
       </div>
 
-      <div className="border-b border-gray-200">
+      <div className="border-b border-neutral-200 bg-white/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Event filters">
             {[
@@ -207,8 +210,8 @@ const Events: React.FC = () => {
                 onClick={() => setViewFilter(f.key as 'all' | 'trending' | 'upcoming')}
                 className={`px-3 py-1.5 rounded-full border text-sm font-medium transition-colors ${
                   viewFilter === f.key
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                    ? 'bg-neutral-900 text-white border-neutral-900'
+                    : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
                 }`}
                 aria-pressed={viewFilter === f.key}
               >
@@ -240,26 +243,8 @@ const Events: React.FC = () => {
     </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar with Filters */}
-          <div className="lg:w-80 flex-shrink-0">
-            <div className="sticky top-8">
-              <EventFilters
-                filters={filters}
-                onFiltersChange={handleFiltersChange}
-                isOpen={showFilters}
-                onToggle={() => setShowFilters(!showFilters)}
-                eventCounts={{
-                  total: eventsData?.pagination?.total || 0,
-                  filtered: eventsData?.events?.length || 0
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Main Content Area */}
-          <div className="flex-1">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <div>
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-xl font-semibold text-gray-900 mb-1">
@@ -271,7 +256,6 @@ const Events: React.FC = () => {
                 </p>
               </div>
 
-              {/* View Mode Toggle */}
             <div className="flex items-center gap-2">
               <div className="hidden md:block">
                 <label className="sr-only" htmlFor="sort-by">Sort By</label>
@@ -288,35 +272,6 @@ const Events: React.FC = () => {
                   <option value="distance">Distance</option>
                   <option value="newest">Newest First</option>
                 </select>
-              </div>
-              <div className="flex bg-gray-100 rounded-lg p-1" role="tablist" aria-label="View mode">
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`px-3 py-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 ${
-                    viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                  aria-pressed={viewMode === 'list'}
-                >
-                  <FiList className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`px-3 py-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 ${
-                    viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                  aria-pressed={viewMode === 'grid'}
-                >
-                  <FiGrid className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('map')}
-                  className={`px-3 py-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 ${
-                    viewMode === 'map' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                  aria-pressed={viewMode === 'map'}
-                >
-                  <FiMap className="w-4 h-4" />
-                </button>
               </div>
             </div>
             </div>
@@ -448,7 +403,6 @@ const Events: React.FC = () => {
                 )}
               </>
             )}
-          </div>
         </div>
       </div>
     </div>

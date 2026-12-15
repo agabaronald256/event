@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { getSupabase } from '../config/supabase';
 import { db } from '../utils/db';
 import { User } from '../types/database';
+import { verifySessionToken } from '../utils/authTokens';
 
 interface AuthRequest extends Request {
   user?: User;
@@ -9,26 +9,12 @@ interface AuthRequest extends Request {
 
 export const protect = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    let token: string | undefined;
-
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
-    } else if (req.cookies?.token) {
-      token = req.cookies.token;
-    }
-
+    const token = readToken(req);
     if (!token) {
       return res.status(401).json({ message: 'Not authorized, no token' });
     }
-
-    const supabase = getSupabase();
-    const { data: authData, error: authError } = await supabase.auth.getUser(token);
-
-    if (authError || !authData?.user) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
-    }
-
-    const user = await db.findById<User>('users', authData.user.id);
+    const { id } = verifySessionToken(token);
+    const user = await db.findById<User>('users', id);
 
     if (!user) {
       return res.status(401).json({ message: 'Not authorized, user not found' });
@@ -39,6 +25,24 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
   } catch (error) {
     return res.status(401).json({ message: 'Not authorized, token failed' });
   }
+};
+
+function readToken(req: Request): string | undefined {
+  const authorization = req.headers.authorization;
+  if (authorization?.startsWith('Bearer ')) return authorization.slice(7).trim();
+  return req.cookies?.token;
+}
+
+export const optionalProtect = async (req: AuthRequest, _res: Response, next: NextFunction) => {
+  const token = readToken(req);
+  if (!token) return next();
+  try {
+    const { id } = verifySessionToken(token);
+    req.user = await db.findById<User>('users', id) || undefined;
+  } catch {
+    req.user = undefined;
+  }
+  next();
 };
 
 export const authorize = (...roles: string[]) => {

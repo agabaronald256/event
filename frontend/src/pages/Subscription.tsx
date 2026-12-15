@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   FiCheck, FiX, FiCreditCard, FiCalendar, FiAlertCircle,
@@ -7,6 +8,8 @@ import {
 } from 'react-icons/fi';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import PaymentMethodManager from '../components/Subscription/PaymentMethodManager';
+import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 interface PlanConfig {
   maxTicketsPerEvent: number;
@@ -43,6 +46,7 @@ interface Subscription {
 
 const Subscription: React.FC = () => {
   const { user } = useAuth();
+  const currency = useSelectedCurrency();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -62,10 +66,8 @@ const Subscription: React.FC = () => {
   const fetchSubscriptionData = async () => {
     try {
       setLoading(true);
-      const subResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/current`, {
-        credentials: 'include'
-      });
-      const subData = await subResponse.json();
+      const subResponse = await axios.get('/api/subscriptions/current');
+      const subData = subResponse.data;
       
       if (subData.success && subData.subscription) {
         setSubscription(subData.subscription);
@@ -73,8 +75,8 @@ const Subscription: React.FC = () => {
       }
 
       // Fetch available plans
-      const plansResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/plans`);
-      const plansData = await plansResponse.json();
+      const plansResponse = await axios.get('/api/subscriptions/plans');
+      const plansData = plansResponse.data;
       
       if (plansData.success) {
         setPlans(plansData.plans);
@@ -120,19 +122,8 @@ const Subscription: React.FC = () => {
     try {
       setProcessing(true);
       setError(null);
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/upgrade`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          newPlan: selectedPlan,
-          billingCycle
-        })
-      });
-
-      const data = await response.json();
+      const response = await axios.post('/api/subscriptions/upgrade', { newPlan: selectedPlan, billingCycle });
+      const data = response.data;
 
       if (data.success) {
         setShowUpgradeModal(false);
@@ -155,18 +146,8 @@ const Subscription: React.FC = () => {
     try {
       setProcessing(true);
       setError(null);
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/downgrade`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          newPlan: selectedPlan
-        })
-      });
-
-      const data = await response.json();
+      const response = await axios.post('/api/subscriptions/downgrade', { newPlan: selectedPlan });
+      const data = response.data;
 
       if (data.success) {
         setShowDowngradeModal(false);
@@ -187,12 +168,8 @@ const Subscription: React.FC = () => {
     try {
       setProcessing(true);
       setError(null);
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/subscriptions/cancel`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-
-      const data = await response.json();
+      const response = await axios.post('/api/subscriptions/cancel');
+      const data = response.data;
 
       if (data.success) {
         setShowCancelModal(false);
@@ -431,7 +408,7 @@ const Subscription: React.FC = () => {
                       {planName}
                     </h3>
                     <div className="text-3xl font-bold text-gray-900 mb-1">
-                      UGX {displayPrice.toLocaleString()}
+                      {formatUsingSelectedCurrency(displayPrice, {}, currency)}
                     </div>
                     <div className="text-sm text-gray-600">
                       per {billingCycle === 'monthly' ? 'month' : 'year'}
@@ -545,7 +522,7 @@ const Subscription: React.FC = () => {
                       <div className="flex justify-between">
                         <span className="text-gray-900 font-medium">Prorated charge:</span>
                         <span className="text-gray-900 font-bold">
-                          UGX {calculateProratedAmount(selectedPlan).toLocaleString()}
+                          {formatUsingSelectedCurrency(calculateProratedAmount(selectedPlan), {}, currency)}
                         </span>
                       </div>
                     </div>

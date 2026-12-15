@@ -9,12 +9,12 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, icon, className = '', disabled = false, ...props }, ref) => {
     // Base styles
-    const baseStyles = 'w-full px-4 py-2.5 border rounded-lg text-base transition-all duration-200 ease-in-out min-h-[44px]';
+    const baseStyles = 'w-full min-h-12 rounded-xl border px-4 py-3 text-base text-neutral-900 shadow-sm transition-all duration-200 ease-out placeholder:text-neutral-400';
 
     // State styles
     const stateStyles = error
-      ? 'border-error focus:ring-2 focus:ring-error focus:border-error'
-      : 'border-neutral-300 focus:ring-2 focus:ring-primary-500 focus:border-primary-500';
+      ? 'border-error focus:ring-4 focus:ring-red-100 focus:border-error'
+      : 'border-neutral-300 focus:ring-4 focus:ring-primary-100 focus:border-primary-500';
 
     // Disabled styles
     const disabledStyles = disabled

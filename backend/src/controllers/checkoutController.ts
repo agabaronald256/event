@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
 import { db } from '../utils/db';
 import { User } from '../types/database';
-import { generateQRCode } from '../utils/qrCode';
-import { sendEmail } from '../utils/sendEmail';
 import { getLogger } from '../utils/logger';
 
 const log = getLogger('checkoutController.ts');
@@ -10,140 +8,6 @@ const log = getLogger('checkoutController.ts');
 interface AuthRequest extends Request {
   user?: User;
 }
-
-export const createOrder = async (req: AuthRequest, res: Response) => {
-  try {
-    const { id: eventId } = req.params;
-    const { tickets, customerInfo, paymentMethod } = req.body;
-
-    const event = await db.findById('events', eventId);
-    if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
-    }
-
-    const e = event as any;
-
-    if (e.status !== 'published' || !e.is_approved) {
-      return res.status(400).json({ message: 'Event is not available for booking' });
-    }
-
-    for (const ticketOrder of tickets) {
-      const ticketType = e.ticket_types.find((t: any) => t.name === ticketOrder.ticketType);
-      if (!ticketType) {
-        return res.status(400).json({ message: `Ticket type ${ticketOrder.ticketType} not found` });
-      }
-      
-      const availableQuantity = ticketType.quantity - ticketType.sold;
-      if (ticketOrder.quantity > availableQuantity) {
-        return res.status(400).json({ 
-          message: `Only ${availableQuantity} tickets available for ${ticketOrder.ticketType}` 
-        });
-      }
-    }
-
-    const qrCodes: string[] = [];
-    const totalTicketQuantity = tickets.reduce((sum: number, ticket: any) => sum + ticket.quantity, 0);
-    
-    for (let i = 0; i < totalTicketQuantity; i++) {
-      const qrData = {
-        eventId: e.id,
-        userId: req.user?.id,
-        ticketIndex: i,
-        timestamp: Date.now()
-      };
-      const qrCode = await generateQRCode(JSON.stringify(qrData));
-      qrCodes.push(qrCode);
-    }
-
-    const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
-
-    let calculatedSubtotal = 0;
-    for (const ticketOrder of tickets) {
-      const ticketType = e.ticket_types.find((t: any) => t.name === ticketOrder.ticketType);
-      if (ticketType) {
-        calculatedSubtotal += ticketType.price * ticketOrder.quantity;
-      }
-    }
-    const calculatedFees = Math.round(calculatedSubtotal * 0.035);
-    const calculatedTotal = calculatedSubtotal + calculatedFees;
-
-    const order = await db.create('orders', {
-      event_id: eventId,
-      user_id: req.user?.id,
-      customer_info: customerInfo,
-      tickets,
-      subtotal: calculatedSubtotal,
-      fees: calculatedFees,
-      total: calculatedTotal,
-      payment_method: paymentMethod,
-      order_number: orderNumber,
-      qr_codes: qrCodes,
-      status: 'confirmed',
-      payment_status: 'completed'
-    });
-
-    const updatedTicketTypes = e.ticket_types.map((tt: any) => {
-      const ticketOrder = tickets.find((t: any) => t.ticketType === tt.name);
-      if (ticketOrder) {
-        return { ...tt, sold: tt.sold + ticketOrder.quantity };
-      }
-      return tt;
-    });
-    await db.update('events', eventId, { ticket_types: updatedTicketTypes });
-
-    const ticketRecords = [];
-    let ticketIndex = 0;
-    
-    for (const ticketOrder of tickets) {
-      for (let i = 0; i < ticketOrder.quantity; i++) {
-        const ticket = await db.create('tickets', {
-          event_id: eventId,
-          user_id: req.user?.id,
-          ticket_type: ticketOrder.ticketType,
-          quantity: 1,
-          total_price: ticketOrder.price,
-          status: 'active',
-          payment_id: order!.id,
-          qr_code: qrCodes[ticketIndex],
-          ticket_number: `${orderNumber}-${ticketIndex + 1}`,
-          customer_info: {
-            firstName: customerInfo.firstName,
-            lastName: customerInfo.lastName,
-            email: customerInfo.email,
-            phone: customerInfo.phone
-          },
-          is_used: false,
-          check_in_data: { checkedIn: false }
-        });
-        ticketRecords.push(ticket);
-        ticketIndex++;
-      }
-    }
-
-    try {
-      log.info(`✅ Order created successfully: ${orderNumber}`);
-      log.info(`📧 Email would be sent to: ${customerInfo.email}`);
-    } catch (emailError) {
-      log.error('Failed to send confirmation email', { error: emailError });
-    }
-
-    const populatedOrder = await db.findById('orders', order!.id, '*, event:event_id(title, date, location), user:user_id(first_name, last_name, email)');
-
-    res.status(201).json({
-      success: true,
-      message: 'Order created successfully',
-      orderId: order!.id,
-      order: populatedOrder
-    });
-
-  } catch (error: any) {
-    log.error('Create order error', { error });
-    res.status(500).json({ 
-      message: 'Failed to create order',
-      error: error.message 
-    });
-  }
-};
 
 export const getOrder = async (req: AuthRequest, res: Response) => {
   try {
@@ -209,7 +73,7 @@ export const getUserOrders = async (req: AuthRequest, res: Response) => {
 export const getUserTickets = async (req: AuthRequest, res: Response) => {
   try {
     const tickets = await db.find('tickets', { user_id: req.user?.id }, {
-      select: '*, event:event_id(title, date, time, location, images, category, organizer_id, organizer:organizer_id(first_name, last_name, agency_details))',
+      select: '*, event:event_id(id, title, date, time, location, images, category, organizer_id, organizer:organizer_id(id, first_name, last_name, agency_details))',
       sort: { column: 'created_at', ascending: false }
     });
 

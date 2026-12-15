@@ -5,10 +5,13 @@ import {
   FiCreditCard, FiBarChart, FiMail, FiPhone, FiGlobe,
   FiZap, FiTarget, FiAward, FiHelpCircle, FiArrowRight
 } from 'react-icons/fi';
+import { formatUsingSelectedCurrency } from '../utils/format';
+import { useSelectedCurrency } from '../hooks/useSelectedCurrency';
 
 const Pricing: React.FC = () => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const currency = useSelectedCurrency();
 
   const plans = [
     {
@@ -178,37 +181,43 @@ const Pricing: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-50">
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-orange-500 to-red-600 text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">
-            Simple, Transparent Pricing
+      <section className="relative isolate overflow-hidden bg-[#17232f] py-16 text-white sm:py-20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-36 h-[28rem] w-[28rem] rounded-full bg-orange-500/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-24 h-[24rem] w-[24rem] rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+          <span className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-orange-200">Clear pricing for ambitious organizers</span>
+          <h1 className="mx-auto mt-5 max-w-3xl font-display text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
+            Simple plans.<br className="hidden sm:block" /> More room to grow.
           </h1>
-          <p className="text-xl text-orange-100 mb-8 max-w-2xl mx-auto">
-            Choose the perfect plan for your events. No hidden fees, no surprises.
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
+            Start free, then choose the tools and support that fit your events. No hidden fees.
           </p>
           
           {/* Billing Toggle */}
-          <div className="flex items-center justify-center mb-8">
-            <span className={`mr-3 ${billingCycle === 'monthly' ? 'text-white' : 'text-orange-200'}`}>
+          <div className="mt-8 flex items-center justify-center gap-3">
+            <span className={`text-sm font-semibold ${billingCycle === 'monthly' ? 'text-white' : 'text-slate-400'}`}>
               Monthly
             </span>
             <button
+              type="button"
+              aria-label="Toggle yearly billing"
+              aria-pressed={billingCycle === 'yearly'}
               onClick={() => setBillingCycle(billingCycle === 'monthly' ? 'yearly' : 'monthly')}
-              className="relative inline-flex h-6 w-11 items-center rounded-full bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2"
+              className="relative inline-flex h-7 w-12 items-center rounded-full border border-white/15 bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
                   billingCycle === 'yearly' ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </button>
-            <span className={`ml-3 ${billingCycle === 'yearly' ? 'text-white' : 'text-orange-200'}`}>
+            <span className={`text-sm font-semibold ${billingCycle === 'yearly' ? 'text-white' : 'text-slate-400'}`}>
               Yearly
             </span>
             {billingCycle === 'yearly' && (
-              <span className="ml-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+              <span className="rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-200">
                 Save 17%
               </span>
             )}
@@ -217,36 +226,36 @@ const Pricing: React.FC = () => {
       </section>
 
       {/* Pricing Plans */}
-      <section className="py-20 -mt-10">
+      <section className="relative py-14 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3 lg:gap-7">
             {plans.map((plan) => (
               <div
                 key={plan.id}
-                className={`relative bg-white rounded-2xl shadow-lg border-2 transition-all duration-300 hover:shadow-xl ${
+                className={`relative flex h-full flex-col rounded-3xl border bg-white shadow-[0_18px_50px_rgba(23,35,47,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_rgba(23,35,47,0.12)] ${
                   plan.popular 
-                    ? 'border-orange-500 ring-4 ring-orange-500/20 scale-105' 
-                    : 'border-gray-200 hover:border-gray-300'
-                } ${selectedPlan === plan.id ? 'ring-4 ring-blue-500/20' : ''}`}
+                    ? 'z-10 border-primary-400 ring-4 ring-primary-500/10 md:-translate-y-2'
+                    : 'border-neutral-200 hover:border-neutral-300'
+                } ${selectedPlan === plan.id ? 'ring-4 ring-primary-500/20' : ''}`}
               >
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <span className="bg-orange-500 text-white px-4 py-1 rounded-full text-sm font-medium flex items-center">
+                    <span className="flex items-center rounded-full bg-primary-600 px-4 py-1.5 text-xs font-bold tracking-wide text-white shadow-lg shadow-primary-900/15">
                       <FiStar className="w-4 h-4 mr-1" />
                       Most Popular
                     </span>
                   </div>
                 )}
 
-                <div className="p-8">
+                <div className="flex h-full flex-col p-6 sm:p-8">
                   {/* Plan Header */}
                   <div className="text-center mb-8">
-                    <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
+                    <h3 className="font-display mb-2 text-2xl font-extrabold tracking-tight text-neutral-900">{plan.name}</h3>
                     <p className="text-gray-600 mb-6">{plan.description}</p>
                     
                     <div className="mb-4">
-                      <span className="text-4xl font-bold text-gray-900">
-                        UGX {plan.price[billingCycle].toLocaleString()}
+                      <span className="font-display text-4xl font-extrabold tracking-tight text-neutral-900">
+                        {plan.price[billingCycle] === 0 ? 'Free' : formatUsingSelectedCurrency(plan.price[billingCycle], {}, currency)}
                       </span>
                       {plan.price[billingCycle] > 0 && (
                         <span className="text-gray-500">/{billingCycle === 'monthly' ? 'month' : 'year'}</span>
@@ -259,7 +268,7 @@ const Pricing: React.FC = () => {
 
                     <button
                       onClick={() => setSelectedPlan(plan.id)}
-                      className={`w-full py-3 px-6 rounded-lg font-semibold transition-colors ${
+                      className={`w-full rounded-xl px-6 py-3.5 font-bold transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-200 ${
                         plan.popular
                           ? 'bg-orange-600 hover:bg-orange-700 text-white'
                           : 'bg-gray-100 hover:bg-gray-200 text-gray-900'
@@ -319,7 +328,7 @@ const Pricing: React.FC = () => {
                 <h3 className="font-semibold text-gray-900 mb-2">{addon.name}</h3>
                 <p className="text-gray-600 text-sm mb-4">{addon.description}</p>
                 <div className="text-lg font-bold text-gray-900">
-                  UGX {addon.price.toLocaleString()}/month
+                  {formatUsingSelectedCurrency(addon.price, {}, currency)}/month
                 </div>
               </div>
             ))}
@@ -348,7 +357,7 @@ const Pricing: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {[
-                    { feature: 'Monthly fee', starter: 'Free', professional: 'UGX 49,000', enterprise: 'UGX 149,000' },
+                    { feature: 'Monthly fee', starter: 'Free', professional: formatUsingSelectedCurrency(49000, {}, currency), enterprise: formatUsingSelectedCurrency(149000, {}, currency) },
                     { feature: 'Ticket fee', starter: '3.5%', professional: '2.9%', enterprise: '2.5%' },
                     { feature: 'Max tickets per event', starter: '100', professional: '1,000', enterprise: 'Unlimited' },
                     { feature: 'Custom branding', starter: false, professional: true, enterprise: true },
