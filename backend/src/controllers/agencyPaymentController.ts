@@ -4,6 +4,7 @@ import { db } from '../utils/db';
 import { User } from '../types/database';
 import { sendEmail } from '../utils/sendEmail';
 import { getLogger } from '../utils/logger';
+import { getFrontendUrl } from '../utils/frontendUrl';
 
 const log = getLogger('agencyPaymentController.ts');
 
@@ -79,7 +80,7 @@ export const initiateAgencyPayment = async (req: AuthRequest, res: Response) => 
         phone: user.phone
       },
       plan: plan,
-      redirect_url: `${process.env.FRONTEND_URL}/agency/payment-callback`,
+      redirect_url: getFrontendUrl('/agency/payment-callback'),
       payment_options: 'mobilemoney,card,banktransfer'
     };
 

@@ -6,6 +6,7 @@ import { currencyService } from '../utils/currencyService';
 import EscrowService from './EscrowService';
 import { MonitoringService } from './MonitoringService';
 import { getLogger } from '../utils/logger';
+import { getFrontendUrl } from '../utils/frontendUrl';
 
 const log = getLogger('PaymentService.ts');
 
@@ -154,7 +155,11 @@ class PaymentService {
         reference,
         amount: order.amount,
         currency: params.currency,
-        redirectUrl: `${process.env.FRONTEND_URL}/payment/callback?ref=${reference}`,
+        redirectUrl: (() => {
+          const callback = new URL(getFrontendUrl('/payment/callback'));
+          callback.searchParams.set('ref', reference);
+          return callback.toString();
+        })(),
         customer: {
           email: params.customerInfo.email,
           name: `${params.customerInfo.firstName} ${params.customerInfo.lastName}`,

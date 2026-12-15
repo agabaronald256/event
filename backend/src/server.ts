@@ -35,7 +35,11 @@ dotenv.config();
 
 const normalizeOrigin = (value: string): string | null => {
   try {
-    return new URL(value).origin;
+    const trimmed = value.trim();
+    const withScheme = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `${process.env.NODE_ENV === 'production' ? 'https' : 'http'}://${trimmed}`;
+    return new URL(withScheme).origin;
   } catch {
     return null;
   }
