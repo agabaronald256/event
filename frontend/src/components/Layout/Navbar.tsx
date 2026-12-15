@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiChevronDown, FiGlobe, FiMenu, FiPlus, FiUser, FiX } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,11 @@ const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const currency = useSelectedCurrency();
+
+  useEffect(() => {
+    document.documentElement.lang = i18n.resolvedLanguage || i18n.language || 'en';
+    document.documentElement.dir = (i18n.resolvedLanguage || i18n.language) === 'ar' ? 'rtl' : 'ltr';
+  }, [i18n, i18n.language, i18n.resolvedLanguage]);
 
   const closeMenus = () => { setMobileOpen(false); setProfileOpen(false); };
   const changeLanguage = (language: string) => {

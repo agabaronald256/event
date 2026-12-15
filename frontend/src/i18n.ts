@@ -1,9 +1,103 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+const siteCopy = {
+  en: {
+    aboutValuesTitle: 'Our Values', aboutValuesSubtitle: 'The principles that guide everything we do', ubuntuTitle: 'Ubuntu - We Care',
+    ubuntuCopy: 'We believe in the African philosophy of Ubuntu - “I am because we are.” Every decision considers its impact on our community, users, and partners.',
+    innovationTitle: 'Innovation First', innovationCopy: 'We are reimagining how events work in Africa and beyond with thoughtful technology and user experiences.',
+    excellenceTitle: 'Excellence Always', excellenceCopy: 'Every feature and customer interaction is shaped with care, attention to detail, and high standards.',
+    teamTitle: 'Meet Our Team', teamSubtitle: 'Passionate innovators building the future of events in Africa', founderRole: 'Founder & CEO', founderTagline: 'Visionary Leader',
+    founderCopy: 'Working to transform Africa’s events industry through technology and innovation.', ctoRole: 'Chief Technology Officer', ctoTagline: 'Technology Innovator',
+    ctoCopy: 'Leading our technical direction across scalable systems, mobile payments, and user experience.', cmoRole: 'Chief Marketing Officer', cmoTagline: 'Growth Expert',
+    cmoCopy: 'Growing across Africa with a deep understanding of local markets and global strategy.', globalImpactTitle: 'Our Global Impact',
+    globalImpactSubtitle: 'Starting in Uganda, expanding across Africa, reaching the world', ticketsSold: 'Tickets Sold', eventOrganizers: 'Event Organizers', countries: 'Countries',
+    joinJourney: 'Join Our Journey', joinJourneyCopy: 'Be part of Africa’s technology story. Whether you organize events, attend them, or invest, there is a place for you in our community.',
+    getStartedToday: 'Get Started Today', contactUs: 'Contact Us', footerTagline: 'Find your next great experience or bring your community together. Discover events across Uganda and beyond.',
+    explore: 'Explore', browseEvents: 'Browse events', pricing: 'Pricing', createAccount: 'Create an account', company: 'Company', aboutEvince: 'About Evince',
+    helpCenter: 'Help center', legal: 'Legal', termsOfService: 'Terms of service', privacyPolicy: 'Privacy policy', supportEmail: 'Support email', madeInUganda: 'Made in Uganda for the world'
+  },
+  sw: {
+    aboutValuesTitle: 'Thamani Zetu', aboutValuesSubtitle: 'Kanuni zinazoongoza kila tunachofanya', ubuntuTitle: 'Ubuntu - Tunajali',
+    ubuntuCopy: 'Tunaamini falsafa ya Kiafrika ya Ubuntu: “Mimi ni kwa sababu sisi tupo.” Maamuzi yetu huzingatia jamii, watumiaji na washirika wetu.',
+    innovationTitle: 'Ubunifu Kwanza', innovationCopy: 'Tunabuni upya jinsi matukio yanavyofanyika Afrika na kwingineko kwa teknolojia na huduma zinazofikiriwa vizuri.',
+    excellenceTitle: 'Ubora Daima', excellenceCopy: 'Kila kipengele na mawasiliano na mteja huandaliwa kwa umakini na viwango vya juu.',
+    teamTitle: 'Kutana na Timu Yetu', teamSubtitle: 'Wabunifu wenye ari wanaojenga mustakabali wa matukio Afrika', founderRole: 'Mwanzilishi na Mkurugenzi Mkuu', founderTagline: 'Kiongozi Mwenye Maono',
+    founderCopy: 'Analenga kubadilisha sekta ya matukio Afrika kwa teknolojia na ubunifu.', ctoRole: 'Mkurugenzi wa Teknolojia', ctoTagline: 'Mbunifu wa Teknolojia',
+    ctoCopy: 'Anaongoza mifumo inayokua, malipo ya simu na uzoefu wa mtumiaji.', cmoRole: 'Mkurugenzi wa Masoko', cmoTagline: 'Mtaalamu wa Ukuaji',
+    cmoCopy: 'Anakuza huduma Afrika kwa kuelewa masoko ya ndani na mikakati ya kimataifa.', globalImpactTitle: 'Athari Zetu Duniani',
+    globalImpactSubtitle: 'Tunaanzia Uganda, tunapanuka Afrika na kufikia dunia', ticketsSold: 'Tiketi Zilizouzwa', eventOrganizers: 'Waandaaji wa Matukio', countries: 'Nchi',
+    joinJourney: 'Jiunge na Safari Yetu', joinJourneyCopy: 'Shiriki katika hadithi ya teknolojia ya Afrika. Iwe unaandaa au kuhudhuria matukio, au unawekeza, una nafasi katika jamii yetu.',
+    getStartedToday: 'Anza Leo', contactUs: 'Wasiliana Nasi', footerTagline: 'Tafuta tukio lako lijalo au unganisha jamii yako. Gundua matukio Uganda na kwingineko.',
+    explore: 'Gundua', browseEvents: 'Tazama matukio', pricing: 'Bei', createAccount: 'Fungua akaunti', company: 'Kampuni', aboutEvince: 'Kuhusu Evince',
+    helpCenter: 'Kituo cha msaada', legal: 'Sheria', termsOfService: 'Masharti ya huduma', privacyPolicy: 'Sera ya faragha', supportEmail: 'Barua pepe ya msaada', madeInUganda: 'Imetengenezwa Uganda kwa ajili ya dunia'
+  },
+  lg: {
+    aboutValuesTitle: 'Empisa Zaffe', aboutValuesSubtitle: 'Emisingi egilungamya buli kye tukola', ubuntuTitle: 'Ubuntu - Tufaayo',
+    ubuntuCopy: 'Tukkiriza mu ndowooza ya Afrika eya Ubuntu: “Ndiwo kubanga tuliwo.” Buli kusalawo tufumiitiriza ku bantu baffe, abakozesa n’abaweereza.',
+    innovationTitle: 'Obuyiiya Busoose', innovationCopy: 'Tuzimba buto engeri emikolo gye gikolebwamu mu Afrika n’ebweru nga tukozesa tekinologiya omulungi.',
+    excellenceTitle: 'Obulungi Bulijjo', excellenceCopy: 'Buli kintu kye tukola n’enkolagana n’abakozesa tubikola n’obwegendereza n’omutindo ogwa waggulu.',
+    teamTitle: 'Tulina Abakozi Baani', teamSubtitle: 'Abayiiya abazimba eby’omu maaso eby’emikolo mu Afrika', founderRole: 'Omutandisi era CEO', founderTagline: 'Omukulembeze Alina Ekirooto',
+    founderCopy: 'Ayagala okukyusa eby’emikolo mu Afrika ng’ayita mu tekinologiya n’obuyiiya.', ctoRole: 'Omukulembeze wa Tekinologiya', ctoTagline: 'Omuyiiya wa Tekinologiya',
+    ctoCopy: 'Akulembera enkola ennene, okusasula ku ssimu n’engeri abantu gye bakozesaamu.', cmoRole: 'Omukulembeze w’Okutunda', cmoTagline: 'Omukugu mu Kukuza',
+    cmoCopy: 'Agaziya omulimu mu Afrika ng’amanyi obulungi obutale bw’omu kitundu n’ensi yonna.', globalImpactTitle: 'Enkosa Yaffe mu Nsi Yonna',
+    globalImpactSubtitle: 'Tutandikira mu Uganda, tugaziwa mu Afrika ne tutuuka mu nsi yonna', ticketsSold: 'Tiketi Ezitundiddwa', eventOrganizers: 'Abategesi b’Emikolo', countries: 'Ensi',
+    joinJourney: 'Twegatteko ku Lugendo', joinJourneyCopy: 'Beera kitundu ku lugendo lwa tekinologiya mu Afrika. W’oba otegeka emikolo, ogyegendamu oba oteeka ssente, waliwo ekifo kyo mu kibiina kyaffe.',
+    getStartedToday: 'Tandika Leero', contactUs: 'Tutuukirire', footerTagline: 'Zuula ekintu ekirungi ky’ogenda okukola oba okuŋŋaanya abantu bo. Zuula emikolo mu Uganda n’ebweru waayo.',
+    explore: 'Noonya', browseEvents: 'Laba emikolo', pricing: 'Ebisale', createAccount: 'Kola akawunti', company: 'Kkampuni', aboutEvince: 'Ebifa ku Evince',
+    helpCenter: 'Ekifo eky’obuyambi', legal: 'Amateeka', termsOfService: 'Amateeka g’empeereza', privacyPolicy: 'Enkola y’ekyama', supportEmail: 'Email y’obuyambi', madeInUganda: 'Byakolebwa mu Uganda olw’ensi yonna'
+  },
+  fr: {
+    aboutValuesTitle: 'Nos valeurs', aboutValuesSubtitle: 'Les principes qui guident chacune de nos actions', ubuntuTitle: 'Ubuntu - Nous prenons soin',
+    ubuntuCopy: 'Nous croyons à la philosophie africaine Ubuntu : « Je suis parce que nous sommes ». Nos décisions tiennent compte de notre communauté, de nos utilisateurs et de nos partenaires.',
+    innovationTitle: 'L’innovation d’abord', innovationCopy: 'Nous réinventons les événements en Afrique et ailleurs grâce à une technologie utile et à des expériences bien conçues.',
+    excellenceTitle: 'Toujours l’excellence', excellenceCopy: 'Chaque fonctionnalité et chaque échange avec nos clients sont réalisés avec soin et exigence.',
+    teamTitle: 'Notre équipe', teamSubtitle: 'Des innovateurs passionnés qui bâtissent l’avenir des événements en Afrique', founderRole: 'Fondateur et directeur général', founderTagline: 'Leader visionnaire',
+    founderCopy: 'Il veut transformer le secteur événementiel africain grâce à la technologie et à l’innovation.', ctoRole: 'Directeur de la technologie', ctoTagline: 'Innovateur technologique',
+    ctoCopy: 'Il dirige les systèmes évolutifs, les paiements mobiles et l’expérience utilisateur.', cmoRole: 'Directeur marketing', cmoTagline: 'Expert en croissance',
+    cmoCopy: 'Il développe nos activités en Afrique grâce à sa connaissance des marchés locaux et mondiaux.', globalImpactTitle: 'Notre impact mondial',
+    globalImpactSubtitle: 'Partis d’Ouganda, nous nous développons en Afrique et dans le monde', ticketsSold: 'Billets vendus', eventOrganizers: 'Organisateurs', countries: 'Pays',
+    joinJourney: 'Rejoignez notre aventure', joinJourneyCopy: 'Participez à l’histoire technologique africaine. Organisateur, participant ou investisseur, vous avez votre place dans notre communauté.',
+    getStartedToday: 'Commencer aujourd’hui', contactUs: 'Nous contacter', footerTagline: 'Trouvez votre prochaine belle expérience ou rassemblez votre communauté. Découvrez les événements en Ouganda et ailleurs.',
+    explore: 'Explorer', browseEvents: 'Parcourir les événements', pricing: 'Tarifs', createAccount: 'Créer un compte', company: 'Entreprise', aboutEvince: 'À propos d’Evince',
+    helpCenter: 'Centre d’aide', legal: 'Mentions légales', termsOfService: 'Conditions de service', privacyPolicy: 'Politique de confidentialité', supportEmail: 'E-mail du support', madeInUganda: 'Créé en Ouganda pour le monde'
+  },
+  es: {
+    aboutValuesTitle: 'Nuestros valores', aboutValuesSubtitle: 'Los principios que guían todo lo que hacemos', ubuntuTitle: 'Ubuntu - Nos importa',
+    ubuntuCopy: 'Creemos en la filosofía africana Ubuntu: «Soy porque somos». Nuestras decisiones consideran a la comunidad, los usuarios y nuestros socios.',
+    innovationTitle: 'Innovación primero', innovationCopy: 'Reimaginamos los eventos en África y más allá con tecnología útil y experiencias bien diseñadas.',
+    excellenceTitle: 'Excelencia siempre', excellenceCopy: 'Creamos cada función y cada interacción con atención, cuidado y altos estándares.',
+    teamTitle: 'Conoce al equipo', teamSubtitle: 'Innovadores apasionados que construyen el futuro de los eventos en África', founderRole: 'Fundador y director ejecutivo', founderTagline: 'Líder visionario',
+    founderCopy: 'Busca transformar la industria de eventos africana mediante la tecnología y la innovación.', ctoRole: 'Director de tecnología', ctoTagline: 'Innovador tecnológico',
+    ctoCopy: 'Lidera nuestros sistemas escalables, pagos móviles y experiencia de usuario.', cmoRole: 'Director de marketing', cmoTagline: 'Experto en crecimiento',
+    cmoCopy: 'Impulsa nuestra expansión en África con conocimiento de los mercados locales y globales.', globalImpactTitle: 'Nuestro impacto mundial',
+    globalImpactSubtitle: 'Empezamos en Uganda, nos expandimos por África y llegamos al mundo', ticketsSold: 'Entradas vendidas', eventOrganizers: 'Organizadores', countries: 'Países',
+    joinJourney: 'Únete a nuestro camino', joinJourneyCopy: 'Forma parte de la historia tecnológica de África. Si organizas eventos, asistes o inviertes, hay un lugar para ti en nuestra comunidad.',
+    getStartedToday: 'Empieza hoy', contactUs: 'Contáctanos', footerTagline: 'Encuentra tu próxima gran experiencia o reúne a tu comunidad. Descubre eventos en Uganda y más allá.',
+    explore: 'Explorar', browseEvents: 'Ver eventos', pricing: 'Precios', createAccount: 'Crear una cuenta', company: 'Empresa', aboutEvince: 'Acerca de Evince',
+    helpCenter: 'Centro de ayuda', legal: 'Legal', termsOfService: 'Términos del servicio', privacyPolicy: 'Política de privacidad', supportEmail: 'Correo de soporte', madeInUganda: 'Hecho en Uganda para el mundo'
+  },
+  ar: {
+    aboutValuesTitle: 'قيمنا', aboutValuesSubtitle: 'المبادئ التي توجه كل ما نقوم به', ubuntuTitle: 'أوبونتو - نهتم',
+    ubuntuCopy: 'نؤمن بفلسفة أوبونتو الأفريقية: «أنا موجود لأننا موجودون». تراعي قراراتنا مجتمعنا ومستخدمينا وشركاءنا.',
+    innovationTitle: 'الابتكار أولاً', innovationCopy: 'نعيد تصور الفعاليات في أفريقيا وخارجها بتقنية مفيدة وتجارب مدروسة.',
+    excellenceTitle: 'التميز دائماً', excellenceCopy: 'نصمم كل ميزة وكل تفاعل مع العملاء بعناية واهتمام بالتفاصيل.',
+    teamTitle: 'تعرّف على فريقنا', teamSubtitle: 'مبتكرون شغوفون يبنون مستقبل الفعاليات في أفريقيا', founderRole: 'المؤسس والرئيس التنفيذي', founderTagline: 'قائد صاحب رؤية',
+    founderCopy: 'يسعى إلى تطوير قطاع الفعاليات الأفريقي بالتقنية والابتكار.', ctoRole: 'مدير التقنية', ctoTagline: 'مبتكر تقني',
+    ctoCopy: 'يقود الأنظمة القابلة للتوسع والمدفوعات عبر الهاتف وتجربة المستخدم.', cmoRole: 'مدير التسويق', cmoTagline: 'خبير نمو',
+    cmoCopy: 'يقود توسعنا في أفريقيا بمعرفة الأسواق المحلية والاستراتيجيات العالمية.', globalImpactTitle: 'أثرنا العالمي',
+    globalImpactSubtitle: 'انطلقنا من أوغندا ونتوسع في أفريقيا ونصل إلى العالم', ticketsSold: 'تذكرة مباعة', eventOrganizers: 'منظمو الفعاليات', countries: 'دول',
+    joinJourney: 'انضم إلى رحلتنا', joinJourneyCopy: 'كن جزءاً من قصة التقنية الأفريقية. سواء كنت منظماً أو حاضراً أو مستثمراً، فلك مكان في مجتمعنا.',
+    getStartedToday: 'ابدأ اليوم', contactUs: 'اتصل بنا', footerTagline: 'اعثر على تجربتك القادمة أو اجمع مجتمعك. اكتشف الفعاليات في أوغندا وما حولها.',
+    explore: 'استكشف', browseEvents: 'تصفح الفعاليات', pricing: 'الأسعار', createAccount: 'إنشاء حساب', company: 'الشركة', aboutEvince: 'عن Evince',
+    helpCenter: 'مركز المساعدة', legal: 'قانوني', termsOfService: 'شروط الخدمة', privacyPolicy: 'سياسة الخصوصية', supportEmail: 'بريد الدعم', madeInUganda: 'صُنع في أوغندا للعالم'
+  }
+};
+
 const resources = {
   en: {
     translation: {
+      ...siteCopy.en,
       findEvents: 'Find Events',
       about: 'About',
       aboutHeroTitle: 'Made in Uganda for the World',
@@ -55,6 +149,7 @@ const resources = {
   },
   sw: {
     translation: {
+      ...siteCopy.sw,
       findEvents: 'Tafuta Matukio',
       about: 'Kuhusu',
       aboutHeroTitle: 'Imetengenezwa Uganda kwa ajili ya Dunia',
@@ -106,6 +201,7 @@ const resources = {
   },
   lg: {
     translation: {
+      ...siteCopy.lg,
       findEvents: 'Noonya Obubaga',
       about: 'Ebifaako',
       aboutHeroTitle: 'Byakolebwa mu Uganda olw’Ensi Yonna',
@@ -157,6 +253,7 @@ const resources = {
   },
   fr: {
     translation: {
+      ...siteCopy.fr,
       findEvents: 'Trouver des événements',
       about: 'À propos',
       aboutHeroTitle: 'Né en Ouganda, pour le monde',
@@ -208,6 +305,7 @@ const resources = {
   },
   es: {
     translation: {
+      ...siteCopy.es,
       findEvents: 'Buscar eventos',
       about: 'Acerca de',
       aboutHeroTitle: 'Hecho en Uganda para el mundo',
@@ -259,6 +357,7 @@ const resources = {
   },
   ar: {
     translation: {
+      ...siteCopy.ar,
       findEvents: 'ابحث عن الفعاليات',
       about: 'من نحن',
       aboutHeroTitle: 'صُنع في أوغندا من أجل العالم',
