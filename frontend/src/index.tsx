@@ -39,7 +39,12 @@ const fetchCsrfToken = async (): Promise<string> => {
 };
 
 axios.interceptors.request.use(async config => {
-  if (config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase()) && !config.headers['X-CSRF-Token']) {
+  const method = config.method?.toLowerCase();
+  const requestPath = new URL(config.url || '', config.baseURL || window.location.origin).pathname.replace(/\/+$/, '');
+  const requiresCsrf = requestPath === '/api/payments/initiate'
+    || /^\/api\/payments\/refund\/[^/]+$/.test(requestPath);
+
+  if (method && !['get', 'head', 'options'].includes(method) && requiresCsrf && !config.headers['X-CSRF-Token']) {
     try {
       const token = await fetchCsrfToken();
       config.headers['X-CSRF-Token'] = token;
