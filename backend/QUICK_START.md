@@ -51,6 +51,6 @@ The migrations create schema only. They do not copy Supabase data or seed demo u
 
 ### Optional production showcase events
 
-For a new Coolify database that should display the image-backed showcase catalog, use a one-time controlled seed deployment. Set `SEED_DEMO_EVENTS=true`, `OWNER_EMAIL`, and a unique `OWNER_PASSWORD` of at least 8 characters in Coolify. The API creates the owner only if none exists, then seeds two published showcase events for each category. The seed is idempotent and only permits the production PostgreSQL service host `postgres`. After the first successful deployment, remove the three variables and redeploy; the owner and events remain in PostgreSQL.
+For a new Coolify database that should display the image-backed showcase catalog, use a one-time controlled seed deployment. Set `SEED_DEMO_EVENTS=true` in Coolify. If the database has no owner account yet, also set `OWNER_EMAIL` and a unique `OWNER_PASSWORD` of at least 8 characters. The API creates the owner only if none exists, then seeds two published showcase events for each category. The seed is idempotent and only permits the production PostgreSQL service host `postgres`. After the first successful deployment, remove these variables and redeploy; the owner and events remain in PostgreSQL.
 
 These are sample listings. Review their dates, venues, prices, and image rights before treating them as real ticketed events.

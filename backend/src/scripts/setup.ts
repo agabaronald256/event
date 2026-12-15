@@ -2,17 +2,17 @@ import { db } from '../utils/db';
 import { hashPassword } from '../utils/authTokens';
 
 async function createOwner() {
-  const email = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
-  const password = process.env.OWNER_PASSWORD || '';
-  const firstName = process.env.OWNER_FIRST_NAME || 'Platform';
-  const lastName = process.env.OWNER_LAST_NAME || 'Owner';
-  if (!email || !password) throw new Error('Set OWNER_EMAIL and OWNER_PASSWORD before running setup');
-
   const existing = await db.findOne('users', { role: 'owner' });
   if (existing) {
     console.log('An owner account already exists; no changes made.');
     return;
   }
+
+  const email = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
+  const password = process.env.OWNER_PASSWORD || '';
+  const firstName = process.env.OWNER_FIRST_NAME || 'Platform';
+  const lastName = process.env.OWNER_LAST_NAME || 'Owner';
+  if (!email || !password) throw new Error('No owner exists. Set OWNER_EMAIL and OWNER_PASSWORD to create the initial owner.');
 
   const passwordHash = await hashPassword(password);
   const user = await db.transaction(async client => {
