@@ -32,6 +32,7 @@ const RELATIONS: Record<string, Record<string, string>> = {
   email_queue: { user_id: 'users' },
   audit_logs: { user_id: 'users' },
   team_members: { user_id: 'users', event_id: 'events' },
+  subscriptions: { user_id: 'users' },
 };
 
 const SET_RETURNING_RPCS = new Set([

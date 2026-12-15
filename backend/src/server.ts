@@ -33,6 +33,24 @@ import { MonitoringJobService } from './services/MonitoringJobService';
 
 dotenv.config();
 
+const normalizeOrigin = (value: string): string | null => {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+};
+
+const defaultOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:3001',
+  'https://evince-event.vercel.app',
+];
+const frontendOrigin = process.env.FRONTEND_URL ? normalizeOrigin(process.env.FRONTEND_URL) : null;
+const appOrigins = [...defaultOrigins, ...(frontendOrigin ? [frontendOrigin] : [])];
+
 const app = express();
 app.disable('x-powered-by');
 app.use(requestId());
@@ -40,14 +58,7 @@ app.use(morgan(':method :url :status :response-time ms', { stream }));
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-      process.env.FRONTEND_URL || '',
-      'https://evince-event.vercel.app'
-    ].filter(Boolean),
+    origin: appOrigins,
     methods: ["GET", "POST"],
     credentials: true
   }
@@ -69,14 +80,7 @@ const limiter = rateLimit({
 
 app.set('trust proxy', 1);
 
-const cspOrigins = [
-  'http://localhost:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:3001',
-  process.env.FRONTEND_URL || '',
-  'https://evince-event.vercel.app'
-].filter(Boolean);
+const cspOrigins = appOrigins;
 
 app.set('etag', 'strong');
 app.use(compression());
@@ -104,19 +108,12 @@ app.use(limiter);
 import { securityHeaders } from './middleware/security';
 app.use(securityHeaders);
 
-const allowedOrigins = [
-  'http://localhost:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:3001',
-  process.env.FRONTEND_URL,
-  'https://evince-event.vercel.app'
-].filter(Boolean);
+const allowedOrigins = new Set(appOrigins);
 
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) {
+    if (allowedOrigins.has(normalizeOrigin(origin) || '')) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
