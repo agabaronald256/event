@@ -273,16 +273,24 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
 
 export const getEvents = async (req: Request, res: Response) => {
   try {
+    const adminAllRequest = req.query.all === 'true';
+    const user = (req as AuthRequest).user;
+    if (adminAllRequest && user?.role !== 'owner') {
+      return res.status(user ? 403 : 401).json({ message: 'Owner authorization required' });
+    }
+
     const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const requestedLimit = parseInt(req.query.limit as string);
+    const limit = adminAllRequest ? Math.min(requestedLimit || 1000, 1000) : (requestedLimit || 10);
     const skip = (page - 1) * limit;
 
     const filters: string[] = [];
     const params: any[] = [];
     const add = (sql: string, value: any) => { params.push(value); filters.push(sql.replace('?', `$${params.length}`)); };
 
-    if (req.query.organizer === 'me') {
-      const user = (req as AuthRequest).user;
+    if (adminAllRequest) {
+      // Owner dashboard needs all event states, including drafts and pending reviews.
+    } else if (req.query.organizer === 'me') {
       if (!user) {
         return res.status(401).json({ message: 'Authorization required' });
       }
