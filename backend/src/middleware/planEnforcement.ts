@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import SubscriptionService from '../services/SubscriptionService';
 import { User } from '../types/database';
 import { getLogger } from '../utils/logger';
+import fs from 'fs/promises';
 
 const log = getLogger('planEnforcement.ts');
 
@@ -41,32 +42,79 @@ export const checkEventCreationLimit = async (
       });
     }
 
-    const ticketQuantity = req.body.ticketTypes?.reduce(
-      (sum: number, t: any) => sum + (t.quantity || 0),
-      0
-    ) || 0;
+    next();
+  } catch (error: any) {
+    log.error('Plan enforcement error', { error });
+    next(error);
+  }
+};
 
-    if (ticketQuantity > 0) {
-      const ticketCheck = await subscriptionService.checkPlanLimit(
-        userId,
-        'maxTicketsPerEvent',
-        ticketQuantity
-      );
+const removeTemporaryUploads = async (req: AuthRequest) => {
+  const files = req.files;
+  const uploadedFiles = Array.isArray(files)
+    ? files
+    : files && typeof files === 'object'
+      ? Object.values(files).flat()
+      : [];
 
-      if (!ticketCheck.allowed) {
-        return res.status(403).json({
-          success: false,
-          message: ticketCheck.message,
-          limit: ticketCheck.limit,
-          current: ticketCheck.current,
-          upgradeRequired: true
-        });
+  await Promise.all(uploadedFiles.map(file =>
+    file.path ? fs.unlink(file.path).catch(() => undefined) : Promise.resolve()
+  ));
+};
+
+export const checkEventTicketLimit = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      await removeTemporaryUploads(req);
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    let ticketTypes = req.body?.ticketTypes;
+    if (typeof ticketTypes === 'string') {
+      try {
+        ticketTypes = JSON.parse(ticketTypes);
+      } catch {
+        await removeTemporaryUploads(req);
+        return res.status(400).json({ success: false, message: 'Ticket types must be valid JSON' });
       }
+    }
+    if (!Array.isArray(ticketTypes)) {
+      await removeTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'At least one ticket type is required' });
+    }
+
+    const ticketQuantity = ticketTypes.reduce((sum: number, ticket: any) => {
+      const quantity = Number(ticket?.quantity);
+      return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+    }, 0);
+
+    const subscriptionService = new SubscriptionService();
+    const ticketCheck = await subscriptionService.checkPlanLimit(
+      userId,
+      'maxTicketsPerEvent',
+      ticketQuantity
+    );
+
+    if (!ticketCheck.allowed) {
+      await removeTemporaryUploads(req);
+      return res.status(403).json({
+        success: false,
+        message: ticketCheck.message,
+        limit: ticketCheck.limit,
+        current: ticketCheck.current,
+        upgradeRequired: true
+      });
     }
 
     next();
   } catch (error: any) {
-    log.error('Plan enforcement error', { error });
+    await removeTemporaryUploads(req);
+    log.error('Event ticket limit enforcement error', { error });
     next(error);
   }
 };

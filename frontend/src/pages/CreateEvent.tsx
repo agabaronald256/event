@@ -125,10 +125,6 @@ const CreateEvent: React.FC = () => {
         return;
       }
 
-      console.log('Form data:', data);
-      console.log('Featured image:', featuredImage);
-      console.log('Selected images:', selectedImages);
-      
       // Process tags
       const tags = data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : [];
       
@@ -159,7 +155,6 @@ const CreateEvent: React.FC = () => {
         formData.append('images', image);
       });
 
-      console.log('Sending FormData with featured image and additional images');
       const response = await axios.post('/api/events', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -171,8 +166,6 @@ const CreateEvent: React.FC = () => {
         navigate('/manage-events');
       }
     } catch (error: any) {
-      console.error('Event creation error:', error);
-      console.error('Error response:', error.response?.data);
       const message = error.response?.data?.message || error.response?.data?.error || 'Failed to create event';
       toast.error(message);
     } finally {
@@ -529,7 +522,8 @@ const CreateEvent: React.FC = () => {
                         <input
                           {...register(`ticketTypes.${index}.price`, { 
                             required: 'Price is required',
-                            min: { value: 0, message: 'Price must be 0 or greater' }
+                            min: { value: 0, message: 'Price must be 0 or greater' },
+                            valueAsNumber: true
                           })}
                           type="number"
                           className="input-field"
@@ -551,12 +545,14 @@ const CreateEvent: React.FC = () => {
                         <input
                           {...register(`ticketTypes.${index}.quantity`, { 
                             required: 'Quantity is required',
-                            min: { value: 1, message: 'Quantity must be at least 1' }
+                            min: { value: 1, message: 'Quantity must be at least 1' },
+                            valueAsNumber: true
                           })}
                           type="number"
                           className="input-field"
                           placeholder="100"
                           min="1"
+                          step="1"
                         />
                         {errors.ticketTypes?.[index]?.quantity && (
                           <p className="mt-1 text-sm text-red-600">

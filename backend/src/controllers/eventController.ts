@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { validationResult } from 'express-validator';
 import { db } from '../utils/db';
 import { User } from '../types/database';
 import { v2 as cloudinary } from 'cloudinary';
@@ -40,12 +39,123 @@ const normalizeEventCategory = (category: unknown): string => {
   return eventCategoryLabels[value.toLowerCase()] || value;
 };
 
+const getUploadedFiles = (req: Request): Express.Multer.File[] => {
+  if (Array.isArray(req.files)) return req.files;
+  return Object.values((req.files || {}) as Record<string, Express.Multer.File[]>).flat();
+};
+
+const cleanupTemporaryUploads = async (req: Request): Promise<void> => {
+  await Promise.all(getUploadedFiles(req).map(file =>
+    file.path ? fs.promises.unlink(file.path).catch(() => undefined) : Promise.resolve()
+  ));
+};
+
 export const createEvent = async (req: AuthRequest, res: Response) => {
+  const uploadedAssetIds: string[] = [];
   try {
     log.info('Create event request received');
-    log.info('Request body:', req.body);
-    log.info('Request files:', req.files);
     log.info('Content-Type:', req.headers['content-type']);
+
+    const isFormData = req.headers['content-type']?.includes('multipart/form-data') || false;
+    let ticketTypes: any[];
+    let tags: string[];
+    try {
+      const ticketValue = req.body.ticketTypes;
+      const tagValue = req.body.tags;
+      ticketTypes = typeof ticketValue === 'string' ? JSON.parse(ticketValue) : ticketValue;
+      const parsedTags = typeof tagValue === 'string' && isFormData
+        ? JSON.parse(tagValue)
+        : tagValue;
+      tags = Array.isArray(parsedTags)
+        ? parsedTags.map(tag => String(tag).trim()).filter(Boolean)
+        : typeof parsedTags === 'string'
+          ? parsedTags.split(',').map(tag => tag.trim()).filter(Boolean)
+          : [];
+    } catch {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Ticket types or tags have invalid data.' });
+    }
+
+    if (!Array.isArray(ticketTypes) || ticketTypes.length === 0) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Add at least one ticket type.' });
+    }
+
+    ticketTypes = ticketTypes.map(ticket => ({
+      ...ticket,
+      price: Number(ticket?.price),
+      quantity: Number(ticket?.quantity),
+    }));
+    const invalidTicket = ticketTypes.find(ticket =>
+      !String(ticket?.name || '').trim() || !Number.isFinite(ticket.price) || ticket.price < 0 ||
+      !Number.isSafeInteger(ticket.quantity) || ticket.quantity < 1
+    );
+    if (invalidTicket) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Check each ticket name, price, and quantity.' });
+    }
+    const totalTicketQuantity = ticketTypes.reduce((sum, ticket) => sum + ticket.quantity, 0);
+    if (!Number.isSafeInteger(totalTicketQuantity) || totalTicketQuantity > 2_147_483_647) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Total ticket quantity is too large.' });
+    }
+
+    const category = normalizeEventCategory(req.body.category);
+    if (!Object.values(eventCategoryLabels).includes(category)) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Select a valid event category.' });
+    }
+
+    const eventDate = String(req.body.date || '');
+    const parsedDate = new Date(eventDate);
+    const endDate = req.body.endDate ? String(req.body.endDate) : undefined;
+    const parsedEndDate = endDate ? new Date(endDate) : undefined;
+    if (!eventDate || Number.isNaN(parsedDate.getTime()) ||
+      (endDate && (Number.isNaN(parsedEndDate?.getTime()) || endDate < eventDate))) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Enter a valid event date range.' });
+    }
+
+    let venue: Record<string, unknown>;
+    const venueInput = (req.body.venue || req.body.location) && typeof (req.body.venue || req.body.location) === 'object'
+      ? (req.body.venue || req.body.location)
+      : {
+          name: req.body['venue[name]'],
+          venue: req.body['venue[name]'],
+          address: req.body['venue[address]'],
+          city: req.body['venue[city]'],
+          state: req.body['venue[state]'],
+        };
+    venue = {
+      venue: venueInput.venue || venueInput.name,
+      address: venueInput.address,
+      city: venueInput.city,
+      state: venueInput.state,
+    };
+    if (!req.body.title?.trim() || !req.body.description?.trim() || !req.body.time?.trim() ||
+      !venue.venue || !venue.address || !venue.city || !venue.state) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'Complete all required event and venue details.' });
+    }
+
+    const files = getUploadedFiles(req);
+    const featuredFile = files.find(file => file.fieldname === 'featuredImage');
+    const galleryFiles = files.filter(file => file.fieldname === 'images');
+    const providedImageUrl = !isFormData && typeof req.body.featuredImage === 'string'
+      ? req.body.featuredImage
+      : '';
+    if (!featuredFile && !providedImageUrl) {
+      await cleanupTemporaryUploads(req);
+      return res.status(400).json({ success: false, message: 'A featured event image is required.' });
+    }
+
+    const hasCloudinaryConfig = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET
+    );
+    if ((featuredFile || galleryFiles.length) && !hasCloudinaryConfig) {
+      await cleanupTemporaryUploads(req);
+      return res.status(503).json({ success: false, message: 'Image uploads are temporarily unavailable.' });
+    }
 
     cloudinary.config({
       cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -53,110 +163,38 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       api_secret: process.env.CLOUDINARY_API_SECRET
     });
 
-    const images: string[] = [];
-    let featuredImage: string = '';
-
-    const uploadToCloudinary = async (file: any, folder: string) => {
+    const uploadToCloudinary = async (file: Express.Multer.File, folder: string) => {
       const localPath = file.path || path.join(__dirname, '../../uploads', file.filename);
-      const result = await cloudinary.uploader.upload(localPath, { folder });
       try {
-        fs.unlinkSync(localPath);
-      } catch {}
-      return result.secure_url;
+        const result = await cloudinary.uploader.upload(localPath, { folder });
+        uploadedAssetIds.push(result.public_id);
+        return result.secure_url;
+      } finally {
+        await fs.promises.unlink(localPath).catch(() => undefined);
+      }
     };
 
-    if (req.files) {
-      if (Array.isArray(req.files)) {
-        for (const file of req.files as any[]) {
-          if (file.fieldname === 'featuredImage') {
-            featuredImage = await uploadToCloudinary(file, 'events/featured');
-          } else if (file.fieldname === 'images') {
-            const url = await uploadToCloudinary(file, 'events/gallery');
-            images.push(url);
-          }
-        }
-      } else {
-        const filesObj = req.files as { [fieldname: string]: Express.Multer.File[] };
-
-        if (filesObj.featuredImage && filesObj.featuredImage.length > 0) {
-          featuredImage = await uploadToCloudinary(filesObj.featuredImage[0], 'events/featured');
-        }
-
-        if (filesObj.images && filesObj.images.length > 0) {
-          const uploaded = await Promise.all(
-            filesObj.images.map((file: any) => uploadToCloudinary(file, 'events/gallery'))
-          );
-          images.push(...uploaded);
-        }
-      }
+    let featuredImage = providedImageUrl;
+    const images: string[] = [];
+    if (featuredFile) featuredImage = await uploadToCloudinary(featuredFile, 'events/featured');
+    for (const file of galleryFiles) {
+      images.push(await uploadToCloudinary(file, 'events/gallery'));
     }
 
     let eventData: any;
-
-    const isFormData = req.headers['content-type']?.includes('multipart/form-data');
     
     if (isFormData) {
       log.info('Processing FormData request');
-      
-      let ticketTypes = [];
-      let tags = [];
-      
-      try {
-        if (req.body.ticketTypes) {
-          ticketTypes = JSON.parse(req.body.ticketTypes);
-        }
-        if (req.body.tags) {
-          tags = JSON.parse(req.body.tags);
-        }
-      } catch (parseError) {
-        log.error('JSON parsing error', { error: parseError });
-        return res.status(400).json({ message: 'Invalid JSON data in form' });
-      }
-
-      log.info('Raw venue data from FormData:', {
-        'venue[name]': req.body['venue[name]'],
-        'venue[address]': req.body['venue[address]'],
-        'venue[city]': req.body['venue[city]'],
-        'venue[state]': req.body['venue[state]'],
-        'venue object': req.body.venue,
-        'venue direct access': {
-          name: req.body.venue?.name,
-          address: req.body.venue?.address,
-          city: req.body.venue?.city,
-          state: req.body.venue?.state
-        },
-        'all body keys': Object.keys(req.body)
-      });
-
-      let venue;
-      if (req.body.venue && typeof req.body.venue === 'object') {
-        venue = {
-          venue: req.body.venue.name,
-          address: req.body.venue.address,
-          city: req.body.venue.city,
-          state: req.body.venue.state
-        };
-      } else {
-        venue = {
-          venue: req.body['venue[name]'],
-          address: req.body['venue[address]'],
-          city: req.body['venue[city]'],
-          state: req.body['venue[state]']
-        };
-      }
-
-      log.info('Parsed venue from FormData:', venue);
 
       const featuredFlag = ['true', '1', 'on', 'yes'].includes(String(req.body.featured).toLowerCase());
-
-      const totalTickets = ticketTypes.reduce((sum: number, tt: any) => sum + (tt.quantity || 0), 0);
 
       eventData = {
         title: req.body.title,
         description: req.body.description,
-        category: normalizeEventCategory(req.body.category),
-        date: req.body.date,
-        end_date: req.body.endDate,
+        category,
+        event_type: req.body.eventType || 'physical',
+        date: eventDate,
+        end_date: endDate,
         time: req.body.time,
         location: venue,
         ticket_types: ticketTypes,
@@ -166,7 +204,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
         featured: featuredFlag,
         featured_image: featuredImage,
         images: images,
-        total_tickets: totalTickets,
+        total_tickets: totalTicketQuantity,
         sold_tickets: 0,
         revenue: 0,
         visibility: 'public',
@@ -181,27 +219,24 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
     } else {
       log.info('Processing JSON request');
 
-      const ticketTypes = req.body.ticketTypes || [];
-      const totalTickets = ticketTypes.reduce((sum: number, tt: any) => sum + (tt.quantity || 0), 0);
-
       eventData = {
         title: req.body.title,
         description: req.body.description,
-        category: normalizeEventCategory(req.body.category),
+        category,
         event_type: req.body.eventType || 'physical',
-        date: req.body.date,
-        end_date: req.body.endDate,
+        date: eventDate,
+        end_date: endDate,
         time: req.body.time,
-        location: req.body.venue || req.body.location,
+        location: venue,
         ticket_types: ticketTypes,
-        tags: req.body.tags || [],
+        tags,
         status: req.body.status || 'draft',
         visibility: req.body.visibility || 'public',
         organizer_id: req.user?.id,
         featured_image: featuredImage || req.body.featuredImage || '',
         images: images,
         featured: req.body.featured || false,
-        total_tickets: totalTickets,
+        total_tickets: totalTicketQuantity,
         sold_tickets: 0,
         revenue: 0,
         analytics: { views: 0, uniqueViews: 0, totalTicketsSold: 0, revenue: 0 },
@@ -214,7 +249,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    log.info('Event data to create:', eventData);
+    log.info('Submitting validated event data');
 
     const event = await db.create('events', eventData, '*, organizer:organizer_id(first_name, last_name, email, agency_details)');
 
@@ -225,12 +260,14 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       event
     });
   } catch (error: any) {
+    await cleanupTemporaryUploads(req);
+    if (uploadedAssetIds.length) {
+      await Promise.all(uploadedAssetIds.map(publicId =>
+        cloudinary.uploader.destroy(publicId).catch(() => undefined)
+      ));
+    }
     log.error('Create event error', { error });
-    res.status(500).json({ 
-      message: 'Server error',
-      error: error.message,
-      details: error.errors || error
-    });
+    res.status(500).json({ success: false, message: 'Could not create the event. Please try again.' });
   }
 };
 

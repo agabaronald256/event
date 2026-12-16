@@ -42,6 +42,17 @@ const SET_RETURNING_RPCS = new Set([
   'get_earnings_by_event',
 ]);
 const UUID_COLUMNS = new Set(['id', 'user_id', 'event_id', 'order_id', 'organizer_id', 'payout_id']);
+const JSONB_ARRAY_COLUMNS: Record<string, Set<string>> = {
+  events: new Set(['images', 'ticket_types', 'audit_log']),
+  orders: new Set(['tickets']),
+  tickets: new Set(['qr_codes']),
+};
+
+function prepareValue(table: string, column: string, value: any): any {
+  return Array.isArray(value) && JSONB_ARRAY_COLUMNS[table]?.has(column)
+    ? JSON.stringify(value)
+    : value;
+}
 
 function identifier(value: string): string {
   if (!/^[a-z_][a-z0-9_]*$/i.test(value)) throw new Error(`Invalid SQL identifier: ${value}`);
@@ -218,7 +229,7 @@ export const db = {
 
   async create<T = any>(table: string, data: Record<string, any>, select = '*'): Promise<T | null> {
     const keys = Object.keys(data);
-    const params = keys.map(key => data[key]);
+    const params = keys.map(key => prepareValue(table, key, data[key]));
     const columns = keys.map(identifier).join(', ');
     const values = keys.map((_, i) => `$${i + 1}`).join(', ');
     const { columns: selected } = parseSelection(table, select);
@@ -238,7 +249,7 @@ export const db = {
   async update<T = any>(table: string, id: string, data: Record<string, any>, select = '*'): Promise<T | null> {
     const keys = Object.keys(data);
     if (!keys.length) return this.findById<T>(table, id, select);
-    const params = keys.map(key => data[key]);
+    const params = keys.map(key => prepareValue(table, key, data[key]));
     params.push(id);
     const assignments = keys.map((key, index) => `${identifier(key)} = $${index + 1}`).join(', ');
     const { columns } = parseSelection(table, select);
@@ -247,7 +258,7 @@ export const db = {
   },
 
   async updateMany(table: string, filters: Record<string, any>, data: Record<string, any>): Promise<number> {
-    const params = Object.keys(data).map(key => data[key]);
+    const params = Object.keys(data).map(key => prepareValue(table, key, data[key]));
     const assignments = Object.keys(data).map((key, i) => `${identifier(key)} = $${i + 1}`).join(', ');
     const clauses = Object.entries(filters).flatMap(([key, value]) => filterSql(key, value, params));
     const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
