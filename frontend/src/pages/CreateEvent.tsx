@@ -55,7 +55,9 @@ const CreateEvent: React.FC = () => {
   });
 
   const categories = [
-    'music', 'sports', 'business', 'technology', 'arts', 'food', 'health', 'education', 'other'
+    'Music', 'Sports', 'Arts & Culture', 'Business', 'Food & Drink', 'Health & Wellness',
+    'Technology', 'Education', 'Community', 'Nightlife', 'Fashion', 'Film & Media',
+    'Charity', 'Religion', 'Family', 'Other'
   ];
 
   const ugandanRegions = [

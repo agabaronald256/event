@@ -13,6 +13,33 @@ interface AuthRequest extends Request {
   user?: User;
 }
 
+const eventCategoryLabels: Record<string, string> = {
+  music: 'Music',
+  sports: 'Sports',
+  business: 'Business',
+  technology: 'Technology',
+  arts: 'Arts & Culture',
+  'arts & culture': 'Arts & Culture',
+  food: 'Food & Drink',
+  'food & drink': 'Food & Drink',
+  health: 'Health & Wellness',
+  'health & wellness': 'Health & Wellness',
+  education: 'Education',
+  community: 'Community',
+  nightlife: 'Nightlife',
+  fashion: 'Fashion',
+  'film & media': 'Film & Media',
+  charity: 'Charity',
+  religion: 'Religion',
+  family: 'Family',
+  other: 'Other'
+};
+
+const normalizeEventCategory = (category: unknown): string => {
+  const value = String(category ?? '').trim();
+  return eventCategoryLabels[value.toLowerCase()] || value;
+};
+
 export const createEvent = async (req: AuthRequest, res: Response) => {
   try {
     log.info('Create event request received');
@@ -127,7 +154,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       eventData = {
         title: req.body.title,
         description: req.body.description,
-        category: req.body.category,
+        category: normalizeEventCategory(req.body.category),
         date: req.body.date,
         end_date: req.body.endDate,
         time: req.body.time,
@@ -160,7 +187,7 @@ export const createEvent = async (req: AuthRequest, res: Response) => {
       eventData = {
         title: req.body.title,
         description: req.body.description,
-        category: req.body.category,
+        category: normalizeEventCategory(req.body.category),
         event_type: req.body.eventType || 'physical',
         date: req.body.date,
         end_date: req.body.endDate,
@@ -343,7 +370,9 @@ export const updateEvent = async (req: AuthRequest, res: Response) => {
     };
     for (const [clientKey, dbKey] of Object.entries(fieldMap)) {
       if (req.body[clientKey] !== undefined) {
-        allowedFields[dbKey] = req.body[clientKey];
+        allowedFields[dbKey] = dbKey === 'category'
+          ? normalizeEventCategory(req.body[clientKey])
+          : req.body[clientKey];
       }
     }
 
